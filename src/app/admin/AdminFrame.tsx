@@ -8,8 +8,10 @@ import {
   Briefcase,
   ChevronDown,
   CreditCard,
+  Building2,
   LayoutDashboard,
   MapPin,
+  Megaphone,
   Menu,
   MessageSquare,
   ScrollText,
@@ -18,6 +20,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { NotificationBell } from "@/components/communications/notification-bell";
 import { initials, roleLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +37,19 @@ const nav = [
     href: "/admin/communications",
     label: "Comms",
     icon: MessageSquare,
-    match: (path: string) => path.startsWith("/admin/communications"),
+    match: (path: string) => path === "/admin/communications" || path.startsWith("/admin/communications/c/"),
+  },
+  {
+    href: "/admin/communications/notices",
+    label: "Notices",
+    icon: Megaphone,
+    match: (path: string) => path.startsWith("/admin/communications/notices"),
+  },
+  {
+    href: "/admin/communications/departments",
+    label: "Departments",
+    icon: Building2,
+    match: (path: string) => path.startsWith("/admin/communications/departments"),
   },
   {
     href: "/admin/reports",
@@ -158,13 +173,18 @@ export function AdminFrame({
               fill ? "shrink-0 border-b border-border bg-card px-3 py-2" : "items-start px-4 pt-5 sm:gap-4 lg:px-6 lg:pt-6",
             )}
           >
-            {fill ? null : (
+            {fill ? (
+              <span className="sr-only">{title}</span>
+            ) : (
               <div className="min-w-0">
                 <h1 className="text-xl leading-tight font-semibold tracking-tight text-foreground sm:text-[1.65rem]">{title}</h1>
                 <p className="mt-1 text-sm text-muted-foreground">{kicker}</p>
               </div>
             )}
-            {actions ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div> : null}
+            <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+              {actions}
+              <NotificationBell />
+            </div>
           </header>
           <div className={cn(fill ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "grid min-w-0 gap-4 px-3 py-3 sm:px-4 sm:py-4 lg:px-6 lg:pb-8")}>{children}</div>
         </div>

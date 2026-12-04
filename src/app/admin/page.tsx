@@ -5,6 +5,8 @@ import Link from "next/link";
 import {
   Briefcase,
   ChevronDown,
+  Megaphone,
+  MessageSquare,
   ChevronsUpDown,
   ChevronUp,
   Download,
@@ -43,6 +45,23 @@ type DashJob = {
   assignedUser: { name: string | null; username: string | null } | null;
 };
 
+type DashNotice = {
+  id: string;
+  title: string;
+  status: string;
+  priority: string;
+  publishAt: string | null;
+  category: { name: string } | null;
+};
+
+type DashMessage = {
+  id: string;
+  title: string;
+  preview: string;
+  unread: number;
+  updatedAt: string;
+};
+
 type SortKey = "date" | "purchaser" | "description" | "shop" | "amount";
 
 const allFilter = "All";
@@ -56,6 +75,8 @@ const ranges = [
 export default function AdminDashboard() {
   const { purchases, loading, error } = usePurchases();
   const [jobs, setJobs] = useState<DashJob[]>([]);
+  const [notices, setNotices] = useState<DashNotice[]>([]);
+  const [messages, setMessages] = useState<DashMessage[]>([]);
   const [rangeId, setRangeId] = useState("7");
   const [shopFilter, setShopFilter] = useState(allFilter);
   const [cardFilter, setCardFilter] = useState(allFilter);
@@ -72,16 +93,30 @@ export default function AdminDashboard() {
     let cancelled = false;
 
     async function loadJobs() {
-      const response = await fetch("/api/jobs");
+      const [jobsResponse, noticesResponse, messagesResponse] = await Promise.all([
+        fetch("/api/jobs"),
+        fetch("/api/communications/announcements"),
+        fetch("/api/communications/conversations"),
+      ]);
 
-      if (!response.ok) {
+      if (cancelled) {
         return;
       }
 
-      const data = (await response.json()) as { jobs?: DashJob[] };
-
-      if (!cancelled) {
+      if (jobsResponse.ok) {
+        const data = (await jobsResponse.json()) as { jobs?: DashJob[] };
         setJobs(data.jobs ?? []);
+      }
+      if (noticesResponse.ok) {
+        const data = (await noticesResponse.json()) as { announcements?: DashNotice[] };
+        const latestNotices = [...(data.announcements ?? [])].sort(
+          (left, right) => new Date(right.publishAt ?? 0).getTime() - new Date(left.publishAt ?? 0).getTime(),
+        );
+        setNotices(latestNotices.slice(0, 5));
+      }
+      if (messagesResponse.ok) {
+        const data = (await messagesResponse.json()) as { conversations?: DashMessage[] };
+        setMessages((data.conversations ?? []).slice(0, 5));
       }
     }
 
@@ -185,10 +220,54 @@ export default function AdminDashboard() {
           </Button>
         </>
       }
-      kicker="Purchases, jobs, and where they were logged"
+      kicker="Notices, messages, purchases, and jobs"
       title="Dashboard"
     >
       {error ? <Notice>{error}</Notice> : null}
+
+      <section className="grid gap-4 lg:grid-cols-2">
+        <Panel action={<ViewAll href="/admin/communications/notices" />} icon={<Megaphone />} subtitle="Newest you can see" title="Latest notices">
+          {notices.length === 0 ? (
+            <p className="py-6 text-sm text-muted-foreground">No notices yet.</p>
+          ) : (
+            <ul>
+              {notices.map((item) => (
+                <li className="border-b border-border py-2.5 last:border-0" key={item.id}>
+                  <Link className="block min-w-0 hover:underline" href={`/admin/communications/notices/${item.id}`}>
+                    <span className="block truncate text-sm font-medium">{item.title}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {[item.category?.name, item.priority === "URGENT" ? "Urgent" : null, item.status].filter(Boolean).join(" · ")}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel action={<ViewAll href="/admin/communications" />} icon={<MessageSquare />} subtitle="Your conversations" title="Latest messages">
+          {messages.length === 0 ? (
+            <p className="py-6 text-sm text-muted-foreground">No messages yet.</p>
+          ) : (
+            <ul>
+              {messages.map((item) => (
+                <li className="border-b border-border py-2.5 last:border-0" key={item.id}>
+                  <Link className="flex min-w-0 items-center gap-3 hover:underline" href={`/admin/communications/c/${item.id}`}>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{item.title}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{item.preview || "No messages yet"}</span>
+                    </span>
+                    {item.unread > 0 ? (
+                      <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground">
+                        {item.unread}
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </section>
 
       <section className="grid gap-4 xl:grid-cols-3">
         <Panel
