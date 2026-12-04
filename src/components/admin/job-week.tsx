@@ -44,10 +44,12 @@ export function JobWeek({
   onPickSlot?: (startsAt: Date) => void;
 }) {
   const [weekStart, setWeekStart] = useState<Date | null>(null);
+  const [focusDay, setFocusDay] = useState<Date | null>(null);
   const days = useMemo(() => (weekStart ? Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)) : []), [weekStart]);
 
   useEffect(() => {
     setWeekStart(startOfWeek(new Date()));
+    setFocusDay(startOfDay(new Date()));
   }, []);
   const people = useMemo(() => {
     const seen = new Map<string, string>();
@@ -63,7 +65,7 @@ export function JobWeek({
   }, [draft, jobs]);
 
   return (
-    <section className="grid gap-4 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <section className="grid gap-4 rounded-2xl border border-border bg-card p-3 text-card-foreground shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold tracking-tight">Time calendar</h2>
@@ -71,7 +73,18 @@ export function JobWeek({
             Click an open hour to place a job. The hatched block after a job is the travel buffer.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 lg:hidden">
+          <Button onClick={() => focusDay && setFocusDay(addDays(focusDay, -1))} size="sm" type="button" variant="outline">
+            Previous
+          </Button>
+          <Button onClick={() => setFocusDay(startOfDay(new Date()))} size="sm" type="button" variant="outline">
+            Today
+          </Button>
+          <Button onClick={() => focusDay && setFocusDay(addDays(focusDay, 1))} size="sm" type="button" variant="outline">
+            Next
+          </Button>
+        </div>
+        <div className="hidden gap-2 lg:flex">
           <Button
             onClick={() => weekStart && setWeekStart(addDays(weekStart, -7))}
             size="sm"
@@ -115,7 +128,29 @@ export function JobWeek({
         <p className="text-sm text-muted-foreground">No bookings this week yet.</p>
       )}
 
-      {weekStart ? <div className="overflow-x-auto">
+      {focusDay ? (
+        <div className="lg:hidden">
+          <p className="mb-2 text-sm font-medium">
+            {focusDay.toLocaleDateString("en-ZA", { weekday: "long", day: "numeric", month: "long" })}
+          </p>
+          <div className="grid grid-cols-[44px_minmax(0,1fr)]">
+            <div className="relative" style={{ height: (endHour - startHour) * hourHeight }}>
+              {Array.from({ length: endHour - startHour + 1 }, (_, index) => (
+                <span
+                  className="absolute right-1 -translate-y-1/2 text-[10px] text-muted-foreground"
+                  key={index}
+                  style={{ top: index * hourHeight }}
+                >
+                  {String(startHour + index).padStart(2, "0")}
+                </span>
+              ))}
+            </div>
+            <DayColumn day={focusDay} draft={draft} jobs={jobs} onPickSlot={onPickSlot} />
+          </div>
+        </div>
+      ) : null}
+
+      {weekStart ? <div className="hidden overflow-x-auto lg:block">
         <div className="grid min-w-[820px] grid-cols-[52px_repeat(7,minmax(0,1fr))] gap-px">
           <div />
           {days.map((day) => (
@@ -359,6 +394,12 @@ function colorIndex(id: string) {
     hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   }
   return hash % swatches.length;
+}
+
+function startOfDay(date: Date) {
+  const copy = new Date(date);
+  copy.setHours(0, 0, 0, 0);
+  return copy;
 }
 
 function startOfWeek(date: Date) {

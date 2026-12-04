@@ -60,13 +60,14 @@ export function TomTomPurchaseMap({
   );
 
   useEffect(() => {
-    if (!apiKey || !mapContainerRef.current || mapRef.current) {
+    const container = mapContainerRef.current;
+    if (!apiKey || !container || mapRef.current) {
       return;
     }
 
     const map = new TomTomMap(
       {
-        container: mapContainerRef.current,
+        container,
         center: southAfricaCenter,
         zoom: 5,
         minZoom: 4,
@@ -82,9 +83,16 @@ export function TomTomPurchaseMap({
     map.mapLibreMap.on("load", () => {
       mapReadyRef.current = true;
       setMapReady(true);
+      map.mapLibreMap.resize();
     });
 
+    const observer = new ResizeObserver(() => {
+      map.mapLibreMap.resize();
+    });
+    observer.observe(container);
+
     return () => {
+      observer.disconnect();
       mapReadyRef.current = false;
       setMapReady(false);
       const markers = markerRefs.current;

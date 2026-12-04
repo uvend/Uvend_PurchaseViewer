@@ -568,7 +568,7 @@ export function Inbox({ conversationId }: { conversationId?: string }) {
                     Older messages
                   </button>
                 ) : null}
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col">
                   {messages.map((message, index) => {
                     const mine = message.sender?.id === me;
                     const day = dayLabel(message.createdAt);
@@ -581,89 +581,95 @@ export function Inbox({ conversationId }: { conversationId?: string }) {
                         </div>
                       );
                     }
+                    const previous = index > 0 ? messages[index - 1] : null;
+                    const grouped = Boolean(previous && previous.kind !== "SYSTEM" && previous.sender?.id === message.sender?.id && !showDay);
                     return (
                       <div key={message.id}>
-                        {showDay ? <p className="mx-auto my-2 w-fit rounded-lg bg-chat-header px-3 py-1 text-xs text-muted-foreground shadow-sm">{day}</p> : null}
-                        <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
-                        <div className="max-w-[min(80%,32rem)]">
-                          <article
-                            className={cn(
-                              "px-2 py-1 text-sm shadow-[0_1px_0.5px_rgba(0,0,0,0.13)]",
-                              mine ? "rounded-lg rounded-br-sm bg-chat-outgoing text-chat-outgoing-foreground" : "rounded-lg rounded-bl-sm bg-chat-incoming text-foreground",
-                            )}
-                          >
-                            {!mine && detail?.kind !== "DIRECT" ? (
-                              <p className="text-xs font-medium" style={{ color: avatarColor(label(message.sender)) }}>
-                                {label(message.sender)}
-                              </p>
-                            ) : null}
-                            {message.replyTo ? (
-                              <p className="my-1 rounded-md border-l-4 border-chat-accent bg-black/5 px-2 py-1 text-xs">
-                                <span className="block font-medium">{label(message.replyTo.sender)}</span>
-                                <span className="line-clamp-2">{message.replyTo.body}</span>
-                              </p>
-                            ) : null}
-                            <span className="float-right mt-1 ml-3 inline-flex items-center gap-1 text-[11px] leading-none opacity-70">
-                              {message.editedAt && !message.deleted ? <span>Edited</span> : null}
-                              <span>{clock(message.createdAt)}</span>
-                              {mine ? (
-                                <CheckCheck
-                                  className={cn("size-3.5", message.readBy.length > 0 && "text-[#53bdeb]")}
-                                  aria-label={message.readBy.length > 0 ? `Read by ${message.readBy.map((person) => label(person)).join(", ")}` : "Sent"}
-                                />
+                        {showDay ? <p className="mx-auto my-3 w-fit rounded-lg bg-chat-header px-3 py-1 text-xs text-muted-foreground shadow-sm">{day}</p> : null}
+                        <div className={cn("flex", mine ? "justify-end" : "justify-start", grouped ? "mt-0.5" : "mt-2")}>
+                          <div className="w-fit max-w-[min(80%,32rem)]">
+                            <article
+                              className={cn(
+                                "px-2.5 pt-1.5 pb-1 text-sm leading-5 shadow-[0_1px_0.5px_rgba(0,0,0,0.13)]",
+                                mine ? "rounded-lg rounded-br-sm bg-chat-outgoing text-chat-outgoing-foreground" : "rounded-lg rounded-bl-sm bg-chat-incoming text-foreground",
+                              )}
+                            >
+                              {!mine && detail?.kind !== "DIRECT" && !grouped ? (
+                                <p className="mb-0.5 text-xs font-medium" style={{ color: avatarColor(label(message.sender)) }}>
+                                  {label(message.sender)}
+                                </p>
                               ) : null}
-                            </span>
-                            {message.deleted ? <p className="italic">Message deleted</p> : <p className="whitespace-pre-wrap break-words">{message.body}</p>}
-                            {message.attachments.map((file) =>
-                              file.mimeType.startsWith("image/") ? (
-                                <a href={`/api/communications/attachments/${file.id}`} key={file.id}>
-                                  <img alt={file.fileName} className="mt-1 max-h-52 rounded-md" src={`/api/communications/attachments/${file.id}`} />
-                                </a>
-                              ) : (
-                                <a className="mt-1 block underline" href={`/api/communications/attachments/${file.id}`} key={file.id}>
-                                  {file.fileName}
-                                </a>
-                              ),
-                            )}
-                            {editing === message.id ? (
-                              <form
-                                className="clear-both mt-2 flex gap-2"
-                                onSubmit={(event) => {
-                                  event.preventDefault();
-                                  void saveEdit(message.id);
-                                }}
-                              >
-                                <input className="min-w-0 flex-1 rounded-lg bg-chat-panel px-2 py-1 text-sm text-foreground" onChange={(event) => setEditText(event.target.value)} value={editText} />
-                                <button className="text-xs font-medium" type="submit">
-                                  Save
+                              {message.replyTo ? (
+                                <p className="mb-1 rounded-md border-l-4 border-chat-accent bg-black/5 px-2 py-1 text-xs">
+                                  <span className="block font-medium">{label(message.replyTo.sender)}</span>
+                                  <span className="line-clamp-2">{message.replyTo.body}</span>
+                                </p>
+                              ) : null}
+                              {message.deleted ? (
+                                <p className="italic">Message deleted</p>
+                              ) : message.body ? (
+                                <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                              ) : null}
+                              {message.attachments.map((file) =>
+                                file.mimeType.startsWith("image/") ? (
+                                  <a className="mt-1 block" href={`/api/communications/attachments/${file.id}`} key={file.id}>
+                                    <img alt={file.fileName} className="max-h-52 rounded-md" src={`/api/communications/attachments/${file.id}`} />
+                                  </a>
+                                ) : (
+                                  <a className="mt-1 block underline" href={`/api/communications/attachments/${file.id}`} key={file.id}>
+                                    {file.fileName}
+                                  </a>
+                                ),
+                              )}
+                              {editing === message.id ? (
+                                <form
+                                  className="mt-2 flex gap-2"
+                                  onSubmit={(event) => {
+                                    event.preventDefault();
+                                    void saveEdit(message.id);
+                                  }}
+                                >
+                                  <input className="min-w-0 flex-1 rounded-lg bg-chat-panel px-2 py-1 text-sm text-foreground" onChange={(event) => setEditText(event.target.value)} value={editText} />
+                                  <button className="text-xs font-medium" type="submit">
+                                    Save
+                                  </button>
+                                </form>
+                              ) : null}
+                              <p className="mt-1 flex items-center justify-end gap-1 text-[11px] leading-none opacity-70">
+                                {message.editedAt && !message.deleted ? <span>Edited</span> : null}
+                                <span>{clock(message.createdAt)}</span>
+                                {mine ? (
+                                  <CheckCheck
+                                    className={cn("size-3.5", message.readBy.length > 0 && "text-[#53bdeb]")}
+                                    aria-label={message.readBy.length > 0 ? `Read by ${message.readBy.map((person) => label(person)).join(", ")}` : "Sent"}
+                                  />
+                                ) : null}
+                              </p>
+                            </article>
+                            {mine && !message.deleted ? (
+                              <div className="mt-0.5 flex justify-end gap-3 px-1 text-[11px] text-muted-foreground">
+                                <button
+                                  onClick={() => {
+                                    setEditing(message.id);
+                                    setEditText(message.body);
+                                  }}
+                                  type="button"
+                                >
+                                  Edit
                                 </button>
-                              </form>
+                                <button
+                                  onClick={() => {
+                                    if (window.confirm("Delete this message?")) {
+                                      void removeMessage(message.id);
+                                    }
+                                  }}
+                                  type="button"
+                                >
+                                  Delete
+                                </button>
+                              </div>
                             ) : null}
-                          </article>
-                          {mine && !message.deleted ? (
-                            <div className={cn("mt-0.5 flex gap-3 px-1 text-[11px] text-muted-foreground", mine && "justify-end")}>
-                              <button
-                                onClick={() => {
-                                  setEditing(message.id);
-                                  setEditText(message.body);
-                                }}
-                                type="button"
-                              >
-                                Edit
-                              </button>
-                              <button
-                                onClick={() => {
-                                  if (window.confirm("Delete this message?")) {
-                                    void removeMessage(message.id);
-                                  }
-                                }}
-                                type="button"
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          ) : null}
-                        </div>
+                          </div>
                         </div>
                       </div>
                     );

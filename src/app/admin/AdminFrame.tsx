@@ -10,11 +10,13 @@ import {
   CreditCard,
   LayoutDashboard,
   MapPin,
+  Menu,
   MessageSquare,
   ScrollText,
   Settings,
   Smartphone,
   Users,
+  X,
 } from "lucide-react";
 import { initials, roleLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -87,7 +89,10 @@ export function AdminFrame({
 }) {
   const pathname = usePathname();
   const [role, setRole] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const visibleNav = nav.filter((item) => !("adminOnly" in item && item.adminOnly) || role === "ADMIN");
+  const bottomOrder = ["/admin", "/admin/tracking", "/admin/jobs", "/admin/communications", "/"];
+  const bottomNav = bottomOrder.flatMap((href) => visibleNav.filter((item) => item.href === href));
 
   useEffect(() => {
     let cancelled = false;
@@ -113,6 +118,10 @@ export function AdminFrame({
     };
   }, []);
 
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
   return (
     <div className="flex h-dvh min-h-0 w-full overflow-hidden bg-canvas text-foreground">
       <aside className="relative hidden h-full w-[232px] shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground lg:flex">
@@ -127,8 +136,19 @@ export function AdminFrame({
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center justify-between gap-3 bg-sidebar px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-sidebar-foreground lg:hidden">
-          <SidebarBrand compact />
+        <div className="flex shrink-0 items-center justify-between gap-3 bg-sidebar px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-sidebar-foreground lg:hidden">
+          <div className="flex min-w-0 items-center gap-1">
+            <button
+              aria-expanded={menuOpen}
+              aria-label="Open menu"
+              className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-white/10"
+              onClick={() => setMenuOpen(true)}
+              type="button"
+            >
+              <Menu className="size-5" />
+            </button>
+            <SidebarBrand compact />
+          </div>
           <AccountChip compact />
         </div>
 
@@ -147,18 +167,49 @@ export function AdminFrame({
             )}
             {actions ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div> : null}
           </header>
-          <div className={cn(fill ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "grid min-w-0 gap-4 px-4 py-4 lg:px-6 lg:pb-8")}>{children}</div>
+          <div className={cn(fill ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "grid min-w-0 gap-4 px-3 py-3 sm:px-4 sm:py-4 lg:px-6 lg:pb-8")}>{children}</div>
         </div>
 
         <nav
           aria-label="Admin"
-          className="grid shrink-0 grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
+          className={cn(
+            "grid shrink-0 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden",
+            bottomNav.length >= 5 ? "grid-cols-5" : "grid-cols-4",
+          )}
         >
-          {visibleNav.map((item) => (
+          {bottomNav.map((item) => (
             <BottomLink active={item.match(pathname)} href={item.href} icon={item.icon} key={item.href} label={item.label} />
           ))}
         </nav>
       </div>
+
+      {menuOpen ? (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button aria-label="Close menu" className="absolute inset-0 bg-black/45" onClick={() => setMenuOpen(false)} type="button" />
+          <aside
+            aria-label="Admin menu"
+            className="absolute inset-y-0 left-0 flex w-[min(86vw,280px)] flex-col bg-sidebar pt-[env(safe-area-inset-top)] text-sidebar-foreground shadow-2xl"
+            role="dialog"
+          >
+            <div className="flex items-center justify-between pr-2">
+              <SidebarBrand />
+              <button
+                aria-label="Close menu"
+                className="grid size-10 place-items-center rounded-lg hover:bg-white/10"
+                onClick={() => setMenuOpen(false)}
+                type="button"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+            <nav className="grid min-h-0 flex-1 content-start gap-1 overflow-y-auto px-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+              {visibleNav.map((item) => (
+                <NavLink active={item.match(pathname)} href={item.href} icon={item.icon} key={item.href} label={item.label} />
+              ))}
+            </nav>
+          </aside>
+        </div>
+      ) : null}
     </div>
   );
 }

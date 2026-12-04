@@ -41,7 +41,7 @@ export default function TrackingPage() {
       <Panel icon={<MapPin />} subtitle={`${located.length} with a fix · ${purchases.length - located.length} without GPS`} title="Purchase locations">
         <TomTomPurchaseMap
           framed={false}
-          heightClassName="h-[min(58dvh,520px)]"
+          heightClassName="h-[min(46dvh,560px)] min-h-56 sm:h-[min(58dvh,560px)]"
           loading={loading}
           onSelectPurchase={setSelectedPurchaseId}
           purchases={visible}

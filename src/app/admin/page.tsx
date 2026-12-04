@@ -253,7 +253,7 @@ export default function AdminDashboard() {
         >
           <TomTomPurchaseMap
             framed={false}
-            heightClassName="h-[min(52dvh,420px)]"
+            heightClassName="h-[min(42dvh,420px)] min-h-52 sm:h-[min(52dvh,420px)]"
             loading={loading}
             onSelectPurchase={setSelectedPurchaseId}
             purchases={filteredPurchases}
