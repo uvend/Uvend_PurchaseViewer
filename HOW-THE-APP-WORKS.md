@@ -1,14 +1,14 @@
-# How Uvend works
+# How Covara Manager works
 
-Uvend is one app with two sides. The field side is for people on the road. The office side is for planning, purchases, and people. Everyone signs in with a username and password. What they see depends on their role.
+Covara Manager is one app with two sides. Covara stands for communication, operations, vending, accounting, reporting, and analytics. The field side is for people on the road. The office side is for planning, purchases, and people. Everyone signs in with a username and password. What they see depends on their role.
 
 ## Roles
 
 **Admin** sees the whole office: Dash, Tracking, Jobs, Reports, Logs, Cards, People, and Settings, plus the field app.
 
-**Office user** sees Dash, Tracking, Jobs, and the field app. They can book jobs and watch purchases. They cannot open People, Cards, Reports, Logs, or Settings.
+**Office user** sees Dash, Tracking, Jobs, Settings, and the field app. They can book jobs and watch purchases. They cannot open People, Cards, Reports, or Logs.
 
-**Road user** sees only the field app: Home, Buy, and Jobs. They only see job cards assigned to them.
+**Road user** sees the field app: Home, Buy, Jobs, and Settings. They only see job cards assigned to them.
 
 ## Field app
 
@@ -48,7 +48,7 @@ Invoices are hidden in the field app for now.
 
 **People** is admin only. Create users, edit them, change passwords, and delete them. You cannot delete yourself or the last admin.
 
-**Settings** is admin only. It shows the signed-in account and three looks that stay on this browser: Uvend Default (navy and blue), Uvend NightOwl (dark purple, including the map), and Uvend Finance (green and cream).
+**Settings** is available to every signed-in person. It shows the account, the notification tone, and three looks that stay on this browser: Covara Default (navy and blue), Covara NightOwl (dark purple, including the map), and Covara Finance (green and cream).
 
 On a phone, the office navigation sits along the bottom. On a larger screen it stays in the side bar.
 

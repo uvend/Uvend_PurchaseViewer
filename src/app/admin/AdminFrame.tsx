@@ -221,8 +221,8 @@ function SidebarBrand({ compact = false }: { compact?: boolean }) {
         <span className="absolute right-0 bottom-0 size-5 rounded-md bg-primary ring-2 ring-sidebar" />
       </span>
       <span>
-        <span className="block text-sm font-semibold tracking-tight text-white">Uvend</span>
-        <span className="block text-[11px] text-sidebar-foreground/70">Admin</span>
+        <span className="block text-sm font-semibold tracking-tight text-white">Covara</span>
+        <span className="block text-[11px] text-sidebar-foreground/70">Manager</span>
       </span>
     </Link>
   );

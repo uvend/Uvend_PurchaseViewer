@@ -111,7 +111,7 @@ export function FieldShell({
             ) : null}
             {home ? <BrandMark /> : null}
             <div className="min-w-0 flex-1">
-              <h1 className="truncate text-base font-semibold tracking-tight">{home ? "Uvend" : title}</h1>
+              <h1 className="truncate text-base font-semibold tracking-tight">{home ? "Covara Manager" : title}</h1>
               {!home && subtitle ? <p className="truncate text-sm text-slate-300">{subtitle}</p> : null}
             </div>
             <AdminLogoutButton className="text-white hover:bg-white/10 hover:text-white" icon redirectTo="/login" />

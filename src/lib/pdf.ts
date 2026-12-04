@@ -1,6 +1,4 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { PDFDocument, PDFFont, PDFImage, PDFPage, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from "pdf-lib";
 
 const blue = rgb(0.18, 0.45, 0.78);
 const blueHeader = rgb(0.16, 0.42, 0.74);
@@ -14,7 +12,7 @@ const pageHeight = 841.89;
 const margin = 40;
 
 const issuer = {
-  name: "Uvend",
+  name: "Covara Manager",
   lines: [] as string[],
 };
 
@@ -181,7 +179,6 @@ class Sheet {
     private doc: PDFDocument,
     private font: PDFFont,
     private bold: PDFFont,
-    private logo: PDFImage,
   ) {
     this.page = doc.addPage([pageWidth, pageHeight]);
     this.y = pageHeight - 46;
@@ -191,8 +188,7 @@ class Sheet {
     const doc = await PDFDocument.create();
     const font = await doc.embedFont(StandardFonts.Helvetica);
     const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-    const logo = await doc.embedPng(readFileSync(join(process.cwd(), "src/assets/uvend-logo.png")));
-    return new Sheet(doc, font, bold, logo);
+    return new Sheet(doc, font, bold);
   }
 
   letterhead(title: string) {
@@ -208,15 +204,27 @@ class Sheet {
     }
     const leftBottom = this.y;
 
-    const logoWidth = 168;
-    const logoHeight = (this.logo.height / this.logo.width) * logoWidth;
-    this.page.drawImage(this.logo, {
-      x: pageWidth - margin - logoWidth,
-      y: blockTop - logoHeight + 12,
-      width: logoWidth,
-      height: logoHeight,
+    const brand = "COVARA";
+    const brandSize = 16;
+    const brandWidth = this.bold.widthOfTextAtSize(brand, brandSize);
+    this.page.drawText(brand, {
+      x: pageWidth - margin - brandWidth,
+      y: blockTop - 4,
+      size: brandSize,
+      font: this.bold,
+      color: blue,
     });
-    this.y = Math.min(leftBottom, blockTop - logoHeight) - 18;
+    const mark = "MANAGER";
+    const markSize = 8;
+    const markWidth = this.font.widthOfTextAtSize(mark, markSize);
+    this.page.drawText(mark, {
+      x: pageWidth - margin - markWidth,
+      y: blockTop - 18,
+      size: markSize,
+      font: this.font,
+      color: muted,
+    });
+    this.y = Math.min(leftBottom, blockTop - 28) - 18;
   }
 
   parties(label: string, lines: string[], facts: [string, string][]) {

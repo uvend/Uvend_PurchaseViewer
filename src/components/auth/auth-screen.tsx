@@ -55,8 +55,8 @@ function AuthForm() {
     <main className="grid min-h-svh place-items-center bg-muted/50 px-4 py-10">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Sign in</CardTitle>
-          <CardDescription>Purchases, jobs, and invoices.</CardDescription>
+          <CardTitle>Covara Manager</CardTitle>
+          <CardDescription>Communication, operations, vending, accounting, reporting, and analytics.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5">
           <form className="grid gap-4" onSubmit={login}>

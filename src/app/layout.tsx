@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Uvend",
-  description: "Purchase, job, and invoice logging for installers",
+  title: "Covara Manager",
+  description: "Communication, operations, vending, accounting, reporting, and analytics",
 };
 
 export const viewport: Viewport = {

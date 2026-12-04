@@ -1,7 +1,7 @@
 export const themes = [
   {
     id: "default",
-    name: "Uvend Default",
+    name: "Covara Default",
     detail: "Navy sidebar and blue actions",
     sidebar: "#0b1c3d",
     canvas: "#f4f7fb",
@@ -10,7 +10,7 @@ export const themes = [
   },
   {
     id: "night",
-    name: "Uvend NightOwl",
+    name: "Covara NightOwl",
     detail: "Dark purple for late work",
     sidebar: "#100b1c",
     canvas: "#140e22",
@@ -19,7 +19,7 @@ export const themes = [
   },
   {
     id: "finance",
-    name: "Uvend Finance",
+    name: "Covara Finance",
     detail: "Green sidebar and cream pages",
     sidebar: "#0f3d32",
     canvas: "#f3f1e8",

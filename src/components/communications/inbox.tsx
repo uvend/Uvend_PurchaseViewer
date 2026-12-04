@@ -722,7 +722,7 @@ export function Inbox({ conversationId }: { conversationId?: string }) {
             </>
           ) : (
             <div className="chat-wallpaper flex flex-1 flex-col items-center justify-center px-8 text-center">
-              <p className="text-3xl font-light">Uvend messages</p>
+              <p className="text-3xl font-light">Covara messages</p>
               <p className="mt-3 max-w-sm text-sm text-muted-foreground">Select a chat to start messaging.</p>
             </div>
           )}

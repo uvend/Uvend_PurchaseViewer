@@ -44,7 +44,7 @@ export default function AppHome() {
   }, []);
 
   return (
-    <FieldShell title="Uvend">
+    <FieldShell title="Covara Manager">
       <div>
         <h2 className="text-2xl font-semibold tracking-tight text-slate-800">{name ? `Hi, ${name}` : "Hi"}</h2>
         <p className="mt-1 text-sm text-slate-500">What would you like to do?</p>
