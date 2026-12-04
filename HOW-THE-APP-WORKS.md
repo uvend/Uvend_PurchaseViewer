@@ -1,0 +1,54 @@
+# How Uvend works
+
+Uvend is one app with two sides. The field side is for people on the road. The office side is for planning, purchases, and people. Everyone signs in with a username and password. What they see depends on their role.
+
+## Roles
+
+**Admin** sees the whole office: Dash, Tracking, Jobs, Reports, Logs, Cards, People, and Settings, plus the field app.
+
+**Office user** sees Dash, Tracking, Jobs, and the field app. They can book jobs and watch purchases. They cannot open People, Cards, Reports, Logs, or Settings.
+
+**Road user** sees only the field app: Home, Buy, and Jobs. They only see job cards assigned to them.
+
+## Field app
+
+Home has two actions: make a purchase, or open an assigned job.
+
+### Buying
+
+A purchase has four steps.
+
+1. **Slip.** Tap the camera icon inside the photo box and photograph the till slip. The app reads the slip and keeps only the fields it found, such as the total, amount, date, notes, and shop. There is no shop step. If the slip has no card number, pick one of the cards an admin saved.
+2. **Item.** Photograph what was bought. Continue takes the phone’s location in the background. The purchase is not saved without a GPS fix. If location fails, the screen says “Please Try Again”.
+3. **Details.** Attach the purchase to a job card, or leave it unattached. Add a short description.
+4. **Confirm.** Check the details and save.
+
+### Jobs
+
+The Jobs list shows only cards assigned to the signed-in person. Open one to see the customer, job type, meter, address, phone, expected time, and travel buffer on the page. Notes can be typed or recorded. **Done** marks the job finished and stores the time it was actually completed.
+
+Invoices are hidden in the field app for now.
+
+## Office
+
+**Dash** shows real purchases and open jobs: top buyers, shops, a map, and a table you can search and export.
+
+**Tracking** is the purchase map and list.
+
+**Jobs** is where office staff create a job card and place it on the week calendar.
+
+- Set the expected start, expected end, and a travel buffer in minutes. The buffer is the drive after the job, drawn as its own block so the next booking does not sit on top of the trip.
+- Click an open hour to place an existing job card on that time.
+- Each block shows the job title, who it is assigned to, and the expected start and end. A green line marks when the field user pressed Done.
+- A new booking is refused if it overlaps that person’s job or their travel buffer. Finishing the job frees them for another booking.
+
+**Reports** and **Logs** are admin only. Reports summarise invoices and purchases. Logs are sign-in events.
+
+**Cards** is admin only. Add a card name and its last four digits. Field users can choose that card when a slip scan misses the number.
+
+**People** is admin only. Create users, edit them, change passwords, and delete them. You cannot delete yourself or the last admin.
+
+**Settings** is admin only. It shows the signed-in account and three looks that stay on this browser: Uvend Default (navy and blue), Uvend NightOwl (dark purple, including the map), and Uvend Finance (green and cream).
+
+On a phone, the office navigation sits along the bottom. On a larger screen it stays in the side bar.
+
