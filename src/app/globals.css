@@ -32,6 +32,15 @@
   --brand: #38bdf8;
   --wave-1: #12315c;
   --wave-2: #1d4f91;
+  --chat-wallpaper: #efeae2;
+  --chat-incoming: #ffffff;
+  --chat-outgoing: #d9fdd3;
+  --chat-outgoing-foreground: #111b21;
+  --chat-panel: #ffffff;
+  --chat-header: #f0f2f5;
+  --chat-accent: #008069;
+  --chat-accent-foreground: #ffffff;
+  --chat-row: #f0f2f5;
   color-scheme: light;
 }
 
@@ -63,6 +72,15 @@
   --brand: #c4b5fd;
   --wave-1: #2a1848;
   --wave-2: #5b35a8;
+  --chat-wallpaper: #0b141a;
+  --chat-incoming: #202c33;
+  --chat-outgoing: #005c4b;
+  --chat-outgoing-foreground: #e9edef;
+  --chat-panel: #111b21;
+  --chat-header: #202c33;
+  --chat-accent: #00a884;
+  --chat-accent-foreground: #111b21;
+  --chat-row: #2a3942;
   color-scheme: dark;
 }
 
@@ -94,6 +112,15 @@
   --brand: #7dcea0;
   --wave-1: #145744;
   --wave-2: #1f7a56;
+  --chat-wallpaper: #e7efe4;
+  --chat-incoming: #fffdf8;
+  --chat-outgoing: #d3f0dc;
+  --chat-outgoing-foreground: #143026;
+  --chat-panel: #fffdf8;
+  --chat-header: #f4f1e6;
+  --chat-accent: #0f7a4a;
+  --chat-accent-foreground: #ffffff;
+  --chat-row: #efece3;
   color-scheme: light;
 }
 
@@ -130,6 +157,21 @@
   --color-canvas: var(--canvas);
   --color-menu: var(--menu);
   --color-brand: var(--brand);
+  --color-chat-wallpaper: var(--chat-wallpaper);
+  --color-chat-incoming: var(--chat-incoming);
+  --color-chat-outgoing: var(--chat-outgoing);
+  --color-chat-outgoing-foreground: var(--chat-outgoing-foreground);
+  --color-chat-panel: var(--chat-panel);
+  --color-chat-header: var(--chat-header);
+  --color-chat-accent: var(--chat-accent);
+  --color-chat-accent-foreground: var(--chat-accent-foreground);
+  --color-chat-row: var(--chat-row);
+}
+
+.chat-wallpaper {
+  background-color: var(--chat-wallpaper);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--foreground) 7%, transparent) 1.2px, transparent 1.3px);
+  background-size: 22px 22px;
 }
 
 @layer base {

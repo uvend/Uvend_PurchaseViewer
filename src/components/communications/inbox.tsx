@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, CheckCheck, Paperclip, Search, Send, SquarePen, X } from "lucide-react";
 import { CommsFrame } from "@/components/communications/comms-frame";
+import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Person = { id: string; name: string | null; username: string | null; role?: string; lastReadAt?: string | null };
@@ -54,6 +56,59 @@ function label(person: Person | null | undefined) {
   return person?.name || person?.username || "Employee";
 }
 
+const avatarColors = ["#00a884", "#53bdeb", "#e542a3", "#7f66ff", "#ffb100", "#06cf9c", "#ff6b6b"];
+
+function avatarColor(name: string) {
+  let hash = 0;
+  for (const char of name) {
+    hash = (hash + char.charCodeAt(0)) % avatarColors.length;
+  }
+  return avatarColors[hash] ?? avatarColors[0];
+}
+
+function clock(value: string) {
+  return new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function startOfDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+function listTime(value: string) {
+  const date = new Date(value);
+  const diff = (startOfDay(new Date()) - startOfDay(date)) / 86400000;
+  if (diff === 0) {
+    return clock(value);
+  }
+  if (diff === 1) {
+    return "Yesterday";
+  }
+  return date.toLocaleDateString([], { day: "numeric", month: "short" });
+}
+
+function dayLabel(value: string) {
+  const date = new Date(value);
+  const diff = (startOfDay(new Date()) - startOfDay(date)) / 86400000;
+  if (diff === 0) {
+    return "Today";
+  }
+  if (diff === 1) {
+    return "Yesterday";
+  }
+  return date.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+}
+
+function Avatar({ name, size = "size-12" }: { name: string; size?: string }) {
+  return (
+    <span
+      className={cn("grid shrink-0 place-items-center rounded-full text-sm font-semibold text-white", size)}
+      style={{ backgroundColor: avatarColor(name) }}
+    >
+      {initials(name) || "U"}
+    </span>
+  );
+}
+
 export function Inbox({ conversationId }: { conversationId?: string }) {
   const router = useRouter();
   const [me, setMe] = useState("");
@@ -71,6 +126,12 @@ export function Inbox({ conversationId }: { conversationId?: string }) {
   const [editText, setEditText] = useState("");
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [rename, setRename] = useState("");
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [composeMode, setComposeMode] = useState<"chat" | "group">("chat");
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [picked, setPicked] = useState<Person[]>([]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const restoreScroll = useRef<number | null>(null);
 
   const loadList = useCallback(async () => {
     const response = await fetch(`/api/communications/conversations?q=${encodeURIComponent(query)}`);
@@ -163,8 +224,27 @@ export function Inbox({ conversationId }: { conversationId?: string }) {
     return () => window.clearTimeout(timer);
   }, [peopleQuery]);
 
+  useEffect(() => {
+    setComposeOpen(false);
+    setInfoOpen(false);
+  }, [conversationId]);
+
+  const latestMessageId = messages.at(-1)?.id;
+  useEffect(() => {
+    const node = scroller.current;
+    if (!node) {
+      return;
+    }
+    if (restoreScroll.current != null) {
+      node.scrollTop += node.scrollHeight - restoreScroll.current;
+      restoreScroll.current = null;
+      return;
+    }
+    node.scrollTop = node.scrollHeight;
+  }, [conversationId, latestMessageId, messages.length]);
+
   async function send(file?: File) {
-    if (!conversationId) {
+    if (!conversationId || (!draft.trim() && !file)) {
       return;
     }
     setError("");
@@ -211,6 +291,8 @@ export function Inbox({ conversationId }: { conversationId?: string }) {
     }
     setGroupName("");
     setSelectedPeople([]);
+    setPicked([]);
+    setComposeOpen(false);
     router.push(`/admin/communications/c/${data.conversation.id}`);
   }
 
@@ -235,7 +317,11 @@ export function Inbox({ conversationId }: { conversationId?: string }) {
     if (!conversationId || !nextCursor) {
       return;
     }
+    const previousHeight = scroller.current?.scrollHeight ?? null;
     const response = await fetch(`/api/communications/conversations/${conversationId}/messages?cursor=${encodeURIComponent(nextCursor)}`);
+    if (response.ok && previousHeight != null) {
+      restoreScroll.current = previousHeight;
+    }
     if (!response.ok) {
       return;
     }
@@ -293,88 +379,167 @@ export function Inbox({ conversationId }: { conversationId?: string }) {
     await loadThread();
   }
 
-  const showList = !conversationId;
   const title = detail?.name || conversations.find((item) => item.id === conversationId)?.title || "Messages";
+  const statusLine =
+    detail?.kind === "DIRECT"
+      ? "Direct chat"
+      : detail
+        ? detail.members.map((member) => (member.id === me ? "You" : label(member))).join(", ")
+        : "";
+
+  function openCompose(mode: "chat" | "group") {
+    setComposeMode(mode);
+    setComposeOpen(true);
+    setPeopleQuery("");
+    setPeople([]);
+  }
+
+  function togglePerson(person: Person) {
+    setSelectedPeople((current) => (current.includes(person.id) ? current.filter((id) => id !== person.id) : [...current, person.id]));
+    setPicked((current) => (current.some((item) => item.id === person.id) ? current.filter((item) => item.id !== person.id) : [...current, person]));
+  }
 
   return (
-    <CommsFrame backHref={conversationId ? "/admin/communications" : undefined} subtitle="Company messages" title={conversationId ? title : "Messages"}>
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[260px_minmax(0,1fr)_240px]">
-        <section className={cn("flex min-h-0 flex-col gap-3", conversationId && "hidden lg:flex")}>
-          <input
-            className="rounded-xl border border-border bg-card px-3 py-2 text-sm"
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search your conversations"
-            value={query}
-          />
-          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
+    <CommsFrame fill subtitle="Company messages" title="Messages">
+      <div className="flex min-h-0 flex-1 flex-col bg-chat-panel">
+        {error ? <p className="shrink-0 bg-destructive/10 px-4 py-2 text-sm text-destructive">{error}</p> : null}
+        <div className="flex min-h-0 flex-1">
+        <section
+          className={cn(
+            "relative min-h-0 w-full flex-col bg-chat-panel lg:w-[340px] lg:max-w-[340px] lg:shrink-0 lg:border-r lg:border-border",
+            conversationId ? "hidden lg:flex" : "flex",
+          )}
+        >
+          <div className="flex h-[60px] shrink-0 items-center justify-between bg-chat-header px-4">
+            <p className="text-xl font-medium">Chats</p>
+            <button
+              aria-label="New chat"
+              className="grid size-10 place-items-center rounded-full text-muted-foreground hover:bg-chat-row"
+              onClick={() => openCompose("chat")}
+              type="button"
+            >
+              <SquarePen className="size-5" />
+            </button>
+          </div>
+          <label className="relative block shrink-0 px-3 py-2">
+            <Search className="pointer-events-none absolute top-1/2 left-6 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              className="w-full rounded-lg bg-chat-header py-2 pr-3 pl-10 text-sm outline-none"
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search"
+              value={query}
+            />
+          </label>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {conversations.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground">No chats yet. Start one with the pencil.</p> : null}
             {conversations.map((conversation) => (
               <Link
-                className={cn(
-                  "block rounded-2xl border border-border bg-card p-3",
-                  conversation.id === conversationId && "border-primary",
-                )}
+                className={cn("flex items-center gap-3 px-3 hover:bg-chat-row", conversation.id === conversationId && "bg-chat-row")}
                 href={`/admin/communications/c/${conversation.id}`}
                 key={conversation.id}
               >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="truncate text-sm font-semibold">{conversation.title}</span>
-                  {conversation.unread > 0 ? (
-                    <span className="rounded-full bg-primary px-2 text-xs text-primary-foreground">{conversation.unread}</span>
-                  ) : null}
-                </span>
-                <span className="mt-1 block truncate text-xs text-muted-foreground">
-                  {conversation.kind === "DEPARTMENT" ? "Department · " : conversation.kind === "GROUP" ? "Group · " : ""}
-                  {conversation.preview || "No messages yet"}
+                <Avatar name={conversation.title} />
+                <span className="min-w-0 flex-1 border-b border-border py-3">
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-[15px] font-medium">{conversation.title}</span>
+                    <span className={cn("shrink-0 text-xs", conversation.unread > 0 ? "text-chat-accent" : "text-muted-foreground")}>
+                      {listTime(conversation.updatedAt)}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 flex items-center justify-between gap-2">
+                    <span className="truncate text-sm text-muted-foreground">{conversation.preview || "No messages yet"}</span>
+                    {conversation.unread > 0 ? (
+                      <span className="grid h-5 min-w-5 place-items-center rounded-full bg-chat-accent px-1.5 text-[11px] font-medium text-chat-accent-foreground">
+                        {conversation.unread}
+                      </span>
+                    ) : null}
+                  </span>
                 </span>
               </Link>
             ))}
           </div>
-          <div className="rounded-2xl border border-border bg-card p-3">
-            <p className="text-sm font-semibold">New message</p>
-            <input
-              className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
-              onChange={(event) => setPeopleQuery(event.target.value)}
-              placeholder="Find an employee"
-              value={peopleQuery}
-            />
-            <div className="mt-2 space-y-1">
-              {people.map((person) => (
+          {composeOpen ? (
+            <div className="absolute inset-0 z-10 flex flex-col bg-chat-panel">
+              <div className="flex h-[60px] shrink-0 items-center gap-2 bg-chat-header px-2">
                 <button
-                  className="block w-full rounded-lg px-2 py-1 text-left text-sm hover:bg-muted"
-                  key={person.id}
-                  onClick={() => void startDirect(person.id)}
+                  aria-label="Close"
+                  className="grid size-10 place-items-center rounded-full hover:bg-chat-row"
+                  onClick={() => (composeMode === "group" ? setComposeMode("chat") : setComposeOpen(false))}
                   type="button"
                 >
-                  {label(person)}
+                  <ArrowLeft className="size-5" />
                 </button>
-              ))}
-            </div>
-            <input
-              className="mt-3 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
-              onChange={(event) => setGroupName(event.target.value)}
-              placeholder="New group name"
-              value={groupName}
-            />
-            <button className="mt-2 rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground" onClick={() => void startGroup()} type="button">
-              Create group
-            </button>
-            <div className="mt-2 flex flex-wrap gap-1">
-              {people.map((person) => (
-                <button
-                  className={cn("rounded-full border px-2 py-1 text-xs", selectedPeople.includes(person.id) && "border-primary text-primary")}
-                  key={`${person.id}-pick`}
-                  onClick={() =>
-                    setSelectedPeople((current) =>
-                      current.includes(person.id) ? current.filter((id) => id !== person.id) : [...current, person.id],
-                    )
-                  }
-                  type="button"
-                >
-                  {label(person)}
+                <p className="text-lg font-medium">{composeMode === "group" ? "New group" : "New chat"}</p>
+              </div>
+              {composeMode === "group" ? (
+                <div className="shrink-0 space-y-2 px-3 py-3">
+                  <input
+                    className="w-full rounded-lg bg-chat-header px-3 py-2 text-sm outline-none"
+                    onChange={(event) => setGroupName(event.target.value)}
+                    placeholder="Group name"
+                    value={groupName}
+                  />
+                  {picked.length > 0 ? (
+                    <div className="flex flex-wrap gap-1">
+                      {picked.map((person) => (
+                        <button
+                          className="inline-flex items-center gap-1 rounded-full bg-chat-header px-2 py-1 text-xs"
+                          key={person.id}
+                          onClick={() => togglePerson(person)}
+                          type="button"
+                        >
+                          {label(person)}
+                          <X className="size-3" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <button className="mx-3 mt-2 rounded-lg px-3 py-3 text-left text-sm hover:bg-chat-row" onClick={() => openCompose("group")} type="button">
+                  New group
                 </button>
-              ))}
+              )}
+              <label className="relative block shrink-0 px-3 py-2">
+                <Search className="pointer-events-none absolute top-1/2 left-6 size-4 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  className="w-full rounded-lg bg-chat-header py-2 pr-3 pl-10 text-sm outline-none"
+                  onChange={(event) => setPeopleQuery(event.target.value)}
+                  placeholder="Search name"
+                  value={peopleQuery}
+                />
+              </label>
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                {people.map((person) => (
+                  <button
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-chat-row"
+                    key={person.id}
+                    onClick={() => (composeMode === "group" ? togglePerson(person) : void startDirect(person.id))}
+                    type="button"
+                  >
+                    <Avatar name={label(person)} size="size-10" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{label(person)}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{person.username}</span>
+                    </span>
+                    {composeMode === "group" && selectedPeople.includes(person.id) ? <CheckCheck className="size-4 text-chat-accent" /> : null}
+                  </button>
+                ))}
+              </div>
+              {composeMode === "group" ? (
+                <div className="flex justify-end p-3">
+                  <button
+                    className="rounded-full bg-chat-accent px-4 py-2 text-sm font-medium text-chat-accent-foreground disabled:opacity-50"
+                    disabled={!groupName.trim()}
+                    onClick={() => void startGroup()}
+                    type="button"
+                  >
+                    Create
+                  </button>
+                </div>
+              ) : null}
             </div>
-          </div>
+          ) : null}
         </section>
 
         <section className={cn("flex min-h-[60vh] flex-col rounded-2xl border border-border bg-card", showList && "hidden lg:flex")}>

@@ -20,11 +20,13 @@ export function CommsFrame({
   title,
   subtitle,
   backHref,
+  fill = false,
   children,
 }: {
   title: string;
   subtitle?: string;
   backHref?: string;
+  fill?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -185,6 +187,7 @@ export function CommsFrame({
           </div>
         </div>
       }
+      fill={fill}
       kicker={subtitle || "Company messages"}
       title={title}
     >

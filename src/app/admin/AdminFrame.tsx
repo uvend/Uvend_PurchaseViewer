@@ -77,11 +77,13 @@ export function AdminFrame({
   kicker,
   actions,
   children,
+  fill = false,
 }: {
   title: string;
   kicker: string;
   actions?: ReactNode;
   children: ReactNode;
+  fill?: boolean;
 }) {
   const pathname = usePathname();
   const [role, setRole] = useState<string | null>(null);
@@ -130,15 +132,22 @@ export function AdminFrame({
           <AccountChip compact />
         </div>
 
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-          <header className="flex flex-wrap items-start justify-between gap-3 px-4 pt-5 sm:gap-4 lg:px-6 lg:pt-6">
-            <div className="min-w-0">
-              <h1 className="text-xl leading-tight font-semibold tracking-tight text-foreground sm:text-[1.65rem]">{title}</h1>
-              <p className="mt-1 text-sm text-muted-foreground">{kicker}</p>
-            </div>
+        <div className={cn("min-h-0 flex-1", fill ? "flex flex-col overflow-hidden" : "overflow-x-hidden overflow-y-auto")}>
+          <header
+            className={cn(
+              "flex flex-wrap items-center justify-between gap-3",
+              fill ? "shrink-0 border-b border-border bg-card px-3 py-2" : "items-start px-4 pt-5 sm:gap-4 lg:px-6 lg:pt-6",
+            )}
+          >
+            {fill ? null : (
+              <div className="min-w-0">
+                <h1 className="text-xl leading-tight font-semibold tracking-tight text-foreground sm:text-[1.65rem]">{title}</h1>
+                <p className="mt-1 text-sm text-muted-foreground">{kicker}</p>
+              </div>
+            )}
             {actions ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div> : null}
           </header>
-          <div className="grid min-w-0 gap-4 px-4 py-4 lg:px-6 lg:pb-8">{children}</div>
+          <div className={cn(fill ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "grid min-w-0 gap-4 px-4 py-4 lg:px-6 lg:pb-8")}>{children}</div>
         </div>
 
         <nav
