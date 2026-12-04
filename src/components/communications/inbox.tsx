@@ -227,6 +227,7 @@ export function Inbox({ conversationId }: { conversationId?: string }) {
   useEffect(() => {
     setComposeOpen(false);
     setInfoOpen(false);
+    restoreScroll.current = null;
   }, [conversationId]);
 
   const latestMessageId = messages.at(-1)?.id;
@@ -542,159 +543,253 @@ export function Inbox({ conversationId }: { conversationId?: string }) {
           ) : null}
         </section>
 
-        <section className={cn("flex min-h-[60vh] flex-col rounded-2xl border border-border bg-card", showList && "hidden lg:flex")}>
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-            {!conversationId ? <p className="text-sm text-muted-foreground">Choose a conversation.</p> : null}
-            {nextCursor ? (
-              <button className="text-xs text-primary" onClick={() => void loadOlder()} type="button">
-                Older messages
-              </button>
-            ) : null}
-            {messages.map((message) => {
-              const mine = message.sender?.id === me;
-              return (
-                <article className={cn("max-w-[85%] rounded-2xl px-3 py-2 text-sm", mine ? "ml-auto bg-primary text-primary-foreground" : "bg-muted")} key={message.id}>
-                  {message.kind === "SYSTEM" ? (
-                    <p className="text-center text-xs text-muted-foreground">{message.body}</p>
-                  ) : (
-                    <>
-                      <p className={cn("text-xs", mine ? "text-primary-foreground/80" : "text-muted-foreground")}>{label(message.sender)}</p>
-                      {message.replyTo ? <p className="mt-1 truncate text-xs opacity-80">Reply: {message.replyTo.body}</p> : null}
-                      {message.deleted ? <p className="italic">Message deleted</p> : <p className="whitespace-pre-wrap">{message.body}</p>}
-                      {message.editedAt && !message.deleted ? <p className="text-[10px] opacity-70">Edited</p> : null}
-                      {message.attachments.map((file) => (
-                        <a className="mt-1 block underline" href={`/api/communications/attachments/${file.id}`} key={file.id}>
-                          {file.fileName}
-                        </a>
-                      ))}
-                      {detail?.kind !== "DIRECT" && message.readBy.length > 0 ? (
-                        <p className="mt-1 text-[10px] opacity-70">Read by {message.readBy.map((person) => label(person)).join(", ")}</p>
-                      ) : null}
-                      {mine && !message.deleted && message.kind !== "SYSTEM" ? (
-                        <div className="mt-1 flex gap-2 text-[11px]">
-                          <button
-                            onClick={() => {
-                              setEditing(message.id);
-                              setEditText(message.body);
-                            }}
-                            type="button"
-                          >
-                            Edit
-                          </button>
-                          <button onClick={() => void removeMessage(message.id)} type="button">
-                            Delete
-                          </button>
-                        </div>
-                      ) : null}
-                      {editing === message.id ? (
-                        <form
-                          className="mt-2 flex gap-2"
-                          onSubmit={(event) => {
-                            event.preventDefault();
-                            void saveEdit(message.id);
-                          }}
-                        >
-                          <input className="min-w-0 flex-1 rounded-lg px-2 py-1 text-foreground" onChange={(event) => setEditText(event.target.value)} value={editText} />
-                          <button type="submit">Save</button>
-                        </form>
-                      ) : null}
-                    </>
-                  )}
-                </article>
-              );
-            })}
-          </div>
+        <section className={cn("relative min-h-0 min-w-0 flex-1 flex-col", conversationId ? "flex" : "hidden lg:flex")}>
           {conversationId ? (
-            <form
-              className="flex gap-2 border-t border-border p-3"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void send();
-              }}
-            >
-              <input
-                className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm"
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder="Write a message"
-                value={draft}
-              />
-              <label className="inline-flex cursor-pointer items-center rounded-xl border border-border px-3 text-sm">
-                File
-                <input
-                  className="hidden"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) {
-                      void send(file);
+            <>
+              <div className="flex h-[60px] shrink-0 items-center gap-1 bg-chat-header px-2">
+                <Link
+                  aria-label="Back to chats"
+                  className="grid size-10 place-items-center rounded-full hover:bg-chat-row lg:hidden"
+                  href="/admin/communications"
+                >
+                  <ArrowLeft className="size-5" />
+                </Link>
+                <button className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-chat-row" onClick={() => setInfoOpen(true)} type="button">
+                  <Avatar name={title} size="size-10" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-medium">{title}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{statusLine}</span>
+                  </span>
+                </button>
+              </div>
+              <div className="chat-wallpaper min-h-0 flex-1 overflow-y-auto px-3 py-3" ref={scroller}>
+                {nextCursor ? (
+                  <button className="mx-auto mb-3 block rounded-lg bg-chat-header px-3 py-1 text-xs text-muted-foreground shadow-sm" onClick={() => void loadOlder()} type="button">
+                    Older messages
+                  </button>
+                ) : null}
+                <div className="flex flex-col gap-1">
+                  {messages.map((message, index) => {
+                    const mine = message.sender?.id === me;
+                    const day = dayLabel(message.createdAt);
+                    const showDay = index === 0 || dayLabel(messages[index - 1]?.createdAt ?? message.createdAt) !== day;
+                    if (message.kind === "SYSTEM") {
+                      return (
+                        <div key={message.id}>
+                          {showDay ? <p className="mx-auto my-2 w-fit rounded-lg bg-chat-header px-3 py-1 text-xs text-muted-foreground shadow-sm">{day}</p> : null}
+                          <p className="mx-auto my-2 w-fit max-w-[80%] rounded-lg bg-chat-header px-3 py-1 text-center text-xs text-muted-foreground shadow-sm">{message.body}</p>
+                        </div>
+                      );
                     }
-                    event.target.value = "";
+                    return (
+                      <div key={message.id}>
+                        {showDay ? <p className="mx-auto my-2 w-fit rounded-lg bg-chat-header px-3 py-1 text-xs text-muted-foreground shadow-sm">{day}</p> : null}
+                        <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
+                        <div className="max-w-[min(80%,32rem)]">
+                          <article
+                            className={cn(
+                              "px-2 py-1 text-sm shadow-[0_1px_0.5px_rgba(0,0,0,0.13)]",
+                              mine ? "rounded-lg rounded-br-sm bg-chat-outgoing text-chat-outgoing-foreground" : "rounded-lg rounded-bl-sm bg-chat-incoming text-foreground",
+                            )}
+                          >
+                            {!mine && detail?.kind !== "DIRECT" ? (
+                              <p className="text-xs font-medium" style={{ color: avatarColor(label(message.sender)) }}>
+                                {label(message.sender)}
+                              </p>
+                            ) : null}
+                            {message.replyTo ? (
+                              <p className="my-1 rounded-md border-l-4 border-chat-accent bg-black/5 px-2 py-1 text-xs">
+                                <span className="block font-medium">{label(message.replyTo.sender)}</span>
+                                <span className="line-clamp-2">{message.replyTo.body}</span>
+                              </p>
+                            ) : null}
+                            <span className="float-right mt-1 ml-3 inline-flex items-center gap-1 text-[11px] leading-none opacity-70">
+                              {message.editedAt && !message.deleted ? <span>Edited</span> : null}
+                              <span>{clock(message.createdAt)}</span>
+                              {mine ? (
+                                <CheckCheck
+                                  className={cn("size-3.5", message.readBy.length > 0 && "text-[#53bdeb]")}
+                                  aria-label={message.readBy.length > 0 ? `Read by ${message.readBy.map((person) => label(person)).join(", ")}` : "Sent"}
+                                />
+                              ) : null}
+                            </span>
+                            {message.deleted ? <p className="italic">Message deleted</p> : <p className="whitespace-pre-wrap break-words">{message.body}</p>}
+                            {message.attachments.map((file) =>
+                              file.mimeType.startsWith("image/") ? (
+                                <a href={`/api/communications/attachments/${file.id}`} key={file.id}>
+                                  <img alt={file.fileName} className="mt-1 max-h-52 rounded-md" src={`/api/communications/attachments/${file.id}`} />
+                                </a>
+                              ) : (
+                                <a className="mt-1 block underline" href={`/api/communications/attachments/${file.id}`} key={file.id}>
+                                  {file.fileName}
+                                </a>
+                              ),
+                            )}
+                            {editing === message.id ? (
+                              <form
+                                className="clear-both mt-2 flex gap-2"
+                                onSubmit={(event) => {
+                                  event.preventDefault();
+                                  void saveEdit(message.id);
+                                }}
+                              >
+                                <input className="min-w-0 flex-1 rounded-lg bg-chat-panel px-2 py-1 text-sm text-foreground" onChange={(event) => setEditText(event.target.value)} value={editText} />
+                                <button className="text-xs font-medium" type="submit">
+                                  Save
+                                </button>
+                              </form>
+                            ) : null}
+                          </article>
+                          {mine && !message.deleted ? (
+                            <div className={cn("mt-0.5 flex gap-3 px-1 text-[11px] text-muted-foreground", mine && "justify-end")}>
+                              <button
+                                onClick={() => {
+                                  setEditing(message.id);
+                                  setEditText(message.body);
+                                }}
+                                type="button"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                onClick={() => {
+                                  if (window.confirm("Delete this message?")) {
+                                    void removeMessage(message.id);
+                                  }
+                                }}
+                                type="button"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          ) : null}
+                        </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              <form
+                className="flex shrink-0 items-end gap-2 bg-chat-header px-3 py-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void send();
+                }}
+              >
+                <label aria-label="Attach a file" className="mb-1 grid size-10 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-chat-row">
+                  <Paperclip className="size-5" />
+                  <input
+                    className="hidden"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) {
+                        void send(file);
+                      }
+                      event.target.value = "";
+                    }}
+                    type="file"
+                  />
+                </label>
+                <textarea
+                  className="max-h-32 min-h-10 flex-1 resize-none rounded-lg bg-chat-panel px-3 py-2.5 text-sm outline-none"
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      void send();
+                    }
                   }}
-                  type="file"
+                  placeholder="Type a message"
+                  rows={1}
+                  value={draft}
                 />
-              </label>
-              <button className="rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground" type="submit">
-                Send
-              </button>
-            </form>
+                <button
+                  aria-label="Send"
+                  className="mb-1 grid size-10 place-items-center rounded-full bg-chat-accent text-chat-accent-foreground disabled:opacity-40"
+                  disabled={!draft.trim()}
+                  type="submit"
+                >
+                  <Send className="size-4" />
+                </button>
+              </form>
+            </>
+          ) : (
+            <div className="chat-wallpaper flex flex-1 flex-col items-center justify-center px-8 text-center">
+              <p className="text-3xl font-light">Uvend messages</p>
+              <p className="mt-3 max-w-sm text-sm text-muted-foreground">Select a chat to start messaging.</p>
+            </div>
+          )}
+          {infoOpen && detail ? (
+            <aside className="absolute inset-y-0 right-0 z-20 flex w-full max-w-sm flex-col border-l border-border bg-chat-panel shadow-xl">
+              <div className="flex h-[60px] items-center gap-2 bg-chat-header px-2">
+                <button aria-label="Close details" className="grid size-10 place-items-center rounded-full hover:bg-chat-row" onClick={() => setInfoOpen(false)} type="button">
+                  <X className="size-5" />
+                </button>
+                <p className="truncate font-medium">{title}</p>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                {detail.description ? <p className="mb-3 text-sm text-muted-foreground">{detail.description}</p> : null}
+                {detail.kind !== "DIRECT" && detail.myRole === "ADMIN" ? (
+                  <form
+                    className="mb-4 flex gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void renameGroup();
+                    }}
+                  >
+                    <input className="min-w-0 flex-1 rounded-lg bg-chat-header px-3 py-2 text-sm outline-none" onChange={(event) => setRename(event.target.value)} placeholder="Rename" value={rename} />
+                    <button className="text-sm text-chat-accent" type="submit">
+                      Save
+                    </button>
+                  </form>
+                ) : null}
+                <p className="text-xs font-semibold tracking-wide text-chat-accent uppercase">{detail.members.length} participants</p>
+                <ul className="mt-3 space-y-3">
+                  {detail.members.map((member) => (
+                    <li className="flex items-center gap-3" key={member.id}>
+                      <Avatar name={label(member)} size="size-10" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm">{member.id === me ? "You" : label(member)}</span>
+                        <span className="block text-xs text-muted-foreground">{member.role === "ADMIN" ? "Admin" : "Member"}</span>
+                      </span>
+                      {detail.kind === "GROUP" && detail.myRole === "ADMIN" && member.id !== me ? (
+                        <button className="text-xs text-chat-accent" onClick={() => void setMemberRole(member.id, member.role === "ADMIN" ? "MEMBER" : "ADMIN")} type="button">
+                          {member.role === "ADMIN" ? "Make member" : "Make admin"}
+                        </button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+                {detail.kind === "GROUP" && detail.myRole === "ADMIN" ? (
+                  <div className="mt-5">
+                    <p className="text-sm font-medium">Add someone</p>
+                    <input
+                      className="mt-2 w-full rounded-lg bg-chat-header px-3 py-2 text-sm outline-none"
+                      onChange={(event) => setPeopleQuery(event.target.value)}
+                      placeholder="Search name"
+                      value={peopleQuery}
+                    />
+                    {people
+                      .filter((person) => !detail.members.some((member) => member.id === person.id))
+                      .map((person) => (
+                        <button className="mt-2 block text-sm text-chat-accent" key={`${person.id}-add`} onClick={() => void addMember(person.id)} type="button">
+                          Add {label(person)}
+                        </button>
+                      ))}
+                  </div>
+                ) : null}
+                {detail.kind === "GROUP" ? (
+                  <button className="mt-6 text-sm text-destructive" onClick={() => void leaveGroup()} type="button">
+                    Leave group
+                  </button>
+                ) : null}
+              </div>
+            </aside>
           ) : null}
         </section>
-
-        <aside className={cn("hidden rounded-2xl border border-border bg-card p-3 lg:block", !conversationId && "lg:hidden")}>
-          {detail ? (
-            <>
-              <p className="text-sm font-semibold">{detail.name || title}</p>
-              {detail.description ? <p className="mt-1 text-xs text-muted-foreground">{detail.description}</p> : null}
-              {detail.kind !== "DIRECT" && detail.myRole === "ADMIN" ? (
-                <form
-                  className="mt-3 flex gap-2"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void renameGroup();
-                  }}
-                >
-                  <input className="min-w-0 flex-1 rounded-lg border border-border px-2 py-1 text-sm" onChange={(event) => setRename(event.target.value)} placeholder="Rename" value={rename} />
-                  <button className="text-sm text-primary" type="submit">
-                    Save
-                  </button>
-                </form>
-              ) : null}
-              <ul className="mt-3 space-y-2">
-                {detail.members.map((member) => (
-                  <li className="text-sm" key={member.id}>
-                    {label(member)}
-                    <span className="ml-1 text-xs text-muted-foreground">{member.role === "ADMIN" ? "Admin" : "Member"}</span>
-                    {detail.kind === "GROUP" && detail.myRole === "ADMIN" && member.id !== me ? (
-                      <button
-                        className="ml-2 text-xs text-primary"
-                        onClick={() => void setMemberRole(member.id, member.role === "ADMIN" ? "MEMBER" : "ADMIN")}
-                        type="button"
-                      >
-                        {member.role === "ADMIN" ? "Make member" : "Make admin"}
-                      </button>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-              {detail.kind === "GROUP" && detail.myRole === "ADMIN" ? (
-                <div className="mt-3">
-                  <p className="text-xs font-semibold">Add someone</p>
-                  {people.map((person) => (
-                    <button className="mt-1 block text-sm text-primary" key={`${person.id}-add`} onClick={() => void addMember(person.id)} type="button">
-                      Add {label(person)}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              {detail.kind === "GROUP" ? (
-                <button className="mt-4 text-sm text-primary" onClick={() => void leaveGroup()} type="button">
-                  Leave group
-                </button>
-              ) : null}
-            </>
-          ) : null}
-        </aside>
+        </div>
       </div>
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
     </CommsFrame>
   );
 }
