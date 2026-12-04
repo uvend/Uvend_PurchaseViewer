@@ -102,6 +102,7 @@ function destinationForRole(role: string | undefined, next: string | null) {
     return next === "/admin" ||
       next?.startsWith("/admin/tracking") ||
       next?.startsWith("/admin/jobs") ||
+      next?.startsWith("/admin/tickets") ||
       next?.startsWith("/admin/communications") ||
       next?.startsWith("/admin/settings")
       ? next
@@ -114,7 +115,9 @@ function destinationForRole(role: string | undefined, next: string | null) {
     next?.startsWith("/installations") ||
     next?.startsWith("/invoices") ||
     next === "/settings" ||
-    next?.startsWith("/settings/")
+    next?.startsWith("/settings/") ||
+    next === "/tickets" ||
+    next?.startsWith("/tickets/")
   ) {
     return next;
   }

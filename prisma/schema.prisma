@@ -30,6 +30,9 @@ model User {
   announcementAcks      AnnouncementAcknowledgement[]
   notifications         Notification[]
   communicationAudits   CommunicationAuditLog[]
+  ticketsOpened         Ticket[]                 @relation("TicketOpener")
+  ticketsDecided        Ticket[]                 @relation("TicketDecider")
+  ticketsAccepted       Ticket[]                 @relation("TicketAcceptor")
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 }
@@ -230,6 +233,16 @@ enum NotificationKind {
   URGENT_ANNOUNCEMENT
   ANNOUNCEMENT_UPDATED
   ACK_REMINDER
+  TICKET
+}
+
+enum TicketStatus {
+  PENDING
+  APPROVED
+  DENIED
+  CHAT
+  ACCEPTED
+  DONE
 }
 
 model Department {
@@ -239,6 +252,7 @@ model Department {
   memberships DepartmentMembership[]
   channels    Conversation[]
   audiences   AnnouncementAudience[]
+  tickets     Ticket[]
   createdAt   DateTime                 @default(now())
   updatedAt   DateTime                 @updatedAt
 }
@@ -414,13 +428,50 @@ model Notification {
   body           String
   conversationId String?
   announcementId String?
+  ticketId       String?
   readAt         DateTime?
   recipient      User             @relation(fields: [recipientId], references: [id], onDelete: Cascade)
   conversation   Conversation?    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   announcement   Announcement?    @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  ticket         Ticket?          @relation(fields: [ticketId], references: [id], onDelete: Cascade)
   createdAt      DateTime         @default(now())
 
   @@index([recipientId, createdAt])
+}
+
+model Ticket {
+  id             String         @id @default(cuid())
+  number         Int            @unique
+  title          String
+  description    String         @db.Text
+  departmentId   String
+  department     Department     @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  openedById     String?
+  openedBy       User?          @relation("TicketOpener", fields: [openedById], references: [id], onDelete: SetNull)
+  status         TicketStatus   @default(PENDING)
+  startsAt       DateTime
+  endsAt         DateTime
+  decisionNote   String?
+  decidedById    String?
+  decidedBy      User?          @relation("TicketDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt      DateTime?
+  conversationId String?
+  acceptedById   String?
+  acceptedBy     User?          @relation("TicketAcceptor", fields: [acceptedById], references: [id], onDelete: SetNull)
+  acceptedAt     DateTime?
+  completedAt    DateTime?
+  logs           TicketLog[]
+  notifications  Notification[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model TicketLog {
+  id        String   @id @default(cuid())
+  ticketId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  message   String
+  createdAt DateTime @default(now())
 }
 
 model CommunicationAuditLog {

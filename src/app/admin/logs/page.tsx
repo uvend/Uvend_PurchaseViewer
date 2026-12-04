@@ -8,6 +8,12 @@ import { Notice } from "@/components/ui/notice";
 import { formatDateTime, roleLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+type TicketLog = {
+  id: string;
+  message: string;
+  createdAt: string;
+};
+
 type LoginEvent = {
   id: string;
   username: string;
@@ -20,6 +26,7 @@ type LoginEvent = {
 
 export default function LogsPage() {
   const [events, setEvents] = useState<LoginEvent[]>([]);
+  const [ticketLogs, setTicketLogs] = useState<TicketLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -29,16 +36,18 @@ export default function LogsPage() {
 
     async function load() {
       try {
-        const response = await fetch("/api/login-events");
+        const [response, ticketResponse] = await Promise.all([fetch("/api/login-events"), fetch("/api/ticket-logs")]);
 
         if (!response.ok) {
           throw new Error("Could not load logs");
         }
 
         const data = (await response.json()) as { events: LoginEvent[] };
+        const ticketData = ticketResponse.ok ? ((await ticketResponse.json()) as { logs: TicketLog[] }) : { logs: [] };
 
         if (!cancelled) {
           setEvents(data.events ?? []);
+          setTicketLogs(ticketData.logs ?? []);
         }
       } catch {
         if (!cancelled) {
@@ -74,8 +83,16 @@ export default function LogsPage() {
     );
   }, [events, search]);
 
+  const visibleTickets = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) {
+      return ticketLogs;
+    }
+    return ticketLogs.filter((log) => log.message.toLowerCase().includes(query));
+  }, [search, ticketLogs]);
+
   return (
-    <AdminFrame kicker="Recent sign-ins" title="Logs">
+    <AdminFrame kicker="Sign-ins and IT tickets" title="Logs">
       {error ? <Notice>{error}</Notice> : null}
       <section className={panelClass}>
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
@@ -129,6 +146,31 @@ export default function LogsPage() {
             </tbody>
           </table>
           {!loading && visible.length === 0 ? <p className="px-3 py-6 text-sm text-slate-500">No sign-ins recorded yet.</p> : null}
+        </div>
+      </section>
+      <section className={panelClass}>
+        <div className="px-5 pt-4">
+          <h2 className="text-sm font-semibold">Ticket log</h2>
+          <p className="text-xs text-slate-500">{loading ? "Loading..." : `${visibleTickets.length} ticket lines`}</p>
+        </div>
+        <div className="overflow-x-auto px-2 pt-2 pb-3">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead>
+              <tr className="text-xs font-medium text-slate-500">
+                <th className="px-3 py-3">When</th>
+                <th className="px-3 py-3">Line</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleTickets.map((log) => (
+                <tr className="border-t border-slate-100" key={log.id}>
+                  <td className="px-3 py-3 whitespace-nowrap text-slate-600">{formatDateTime(log.createdAt)}</td>
+                  <td className="px-3 py-3">{log.message}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!loading && visibleTickets.length === 0 ? <p className="px-3 py-6 text-sm text-slate-500">No tickets recorded yet.</p> : null}
         </div>
       </section>
     </AdminFrame>

@@ -38,10 +38,16 @@ export function JobWeek({
   jobs,
   draft,
   onPickSlot,
+  hrefFor,
+  heading = "Time calendar",
+  hint = "Click an open hour to place a job. The hatched block after a job is the travel buffer.",
 }: {
   jobs: CalendarJob[];
   draft?: DraftSlot | null;
   onPickSlot?: (startsAt: Date) => void;
+  hrefFor?: (id: string) => string;
+  heading?: string;
+  hint?: string;
 }) {
   const [weekStart, setWeekStart] = useState<Date | null>(null);
   const [focusDay, setFocusDay] = useState<Date | null>(null);
@@ -68,10 +74,8 @@ export function JobWeek({
     <section className="grid gap-4 rounded-2xl border border-border bg-card p-3 text-card-foreground shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold tracking-tight">Time calendar</h2>
-          <p className="text-sm text-muted-foreground">
-            Click an open hour to place a job. The hatched block after a job is the travel buffer.
-          </p>
+          <h2 className="text-base font-semibold tracking-tight">{heading}</h2>
+          <p className="text-sm text-muted-foreground">{hint}</p>
         </div>
         <div className="flex gap-2 lg:hidden">
           <Button onClick={() => focusDay && setFocusDay(addDays(focusDay, -1))} size="sm" type="button" variant="outline">
@@ -145,7 +149,7 @@ export function JobWeek({
                 </span>
               ))}
             </div>
-            <DayColumn day={focusDay} draft={draft} jobs={jobs} onPickSlot={onPickSlot} />
+            <DayColumn day={focusDay} draft={draft} hrefFor={hrefFor} jobs={jobs} onPickSlot={onPickSlot} />
           </div>
         </div>
       ) : null}
@@ -171,7 +175,7 @@ export function JobWeek({
             ))}
           </div>
           {days.map((day) => (
-            <DayColumn day={day} draft={draft} jobs={jobs} key={day.toISOString()} onPickSlot={onPickSlot} />
+            <DayColumn day={day} draft={draft} hrefFor={hrefFor} jobs={jobs} key={day.toISOString()} onPickSlot={onPickSlot} />
           ))}
         </div>
       </div> : <p className="text-sm text-muted-foreground">Loading the week...</p>}
@@ -184,11 +188,13 @@ function DayColumn({
   jobs,
   draft,
   onPickSlot,
+  hrefFor,
 }: {
   day: Date;
   jobs: CalendarJob[];
   draft?: DraftSlot | null;
   onPickSlot?: (startsAt: Date) => void;
+  hrefFor?: (id: string) => string;
 }) {
   const blocks = laneBlocks(
     jobs.flatMap((job) => {
@@ -257,7 +263,7 @@ function DayColumn({
               "absolute z-10 overflow-hidden rounded-md px-1.5 py-1 text-[10px] leading-tight",
               block.job.status === "COMPLETE" ? "border border-dashed bg-white text-slate-700" : swatches[colorIndex(block.userId)],
             )}
-            href={`/admin/jobs/${block.job.id}`}
+            href={hrefFor ? hrefFor(block.job.id) : `/admin/jobs/${block.job.id}`}
             key={block.job.id}
             style={style}
           >

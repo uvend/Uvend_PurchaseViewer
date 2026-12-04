@@ -108,6 +108,7 @@ export async function notifyUsers(
     body: string;
     conversationId?: string;
     announcementId?: string;
+    ticketId?: string;
     exceptUserId?: string;
   },
 ) {
@@ -124,6 +125,7 @@ export async function notifyUsers(
       body: input.body.slice(0, 240),
       conversationId: input.conversationId,
       announcementId: input.announcementId,
+      ticketId: input.ticketId,
     })),
   });
 }

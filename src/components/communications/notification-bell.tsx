@@ -11,6 +11,7 @@ type NotificationRow = {
   body: string;
   conversationId: string | null;
   announcementId: string | null;
+  ticketId: string | null;
   readAt: string | null;
 };
 
@@ -56,7 +57,11 @@ export function NotificationBell() {
   async function openNote(note: NotificationRow) {
     await fetch(`/api/communications/notifications/${note.id}/read`, { method: "PATCH" });
     setOpen(false);
-    if (note.conversationId) {
+    if (note.ticketId && note.conversationId) {
+      router.push(`/admin/communications/c/${note.conversationId}`);
+    } else if (note.ticketId) {
+      router.push(`/admin/tickets?ticket=${note.ticketId}`);
+    } else if (note.conversationId) {
       router.push(`/admin/communications/c/${note.conversationId}`);
     } else if (note.announcementId) {
       router.push(`/admin/communications/notices/${note.announcementId}`);

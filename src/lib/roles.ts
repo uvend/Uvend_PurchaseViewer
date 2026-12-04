@@ -15,6 +15,7 @@ export function officePathAllowed(pathname: string) {
     pathname === "/admin" ||
     pathname.startsWith("/admin/tracking") ||
     pathname.startsWith("/admin/jobs") ||
+    pathname.startsWith("/admin/tickets") ||
     pathname.startsWith("/admin/communications") ||
     pathname.startsWith("/admin/settings")
   );
