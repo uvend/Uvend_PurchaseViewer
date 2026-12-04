@@ -10,6 +10,7 @@ import {
   CreditCard,
   LayoutDashboard,
   MapPin,
+  MessageSquare,
   ScrollText,
   Settings,
   Smartphone,
@@ -27,6 +28,12 @@ const nav = [
     match: (path: string) => path.startsWith("/admin/tracking"),
   },
   { href: "/admin/jobs", label: "Jobs", icon: Briefcase, match: (path: string) => path.startsWith("/admin/jobs") },
+  {
+    href: "/admin/communications",
+    label: "Comms",
+    icon: MessageSquare,
+    match: (path: string) => path.startsWith("/admin/communications"),
+  },
   {
     href: "/admin/reports",
     label: "Reports",

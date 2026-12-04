@@ -19,6 +19,16 @@ export async function proxy(request: NextRequest) {
   const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
   const isAdminLogin = pathname === "/admin/login";
 
+  if (pathname === "/communications" || pathname.startsWith("/communications/")) {
+    const target = pathname.replace("/communications", "/admin/communications");
+    if (!user) {
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("next", target);
+      return NextResponse.redirect(loginUrl);
+    }
+    return NextResponse.redirect(new URL(target, request.url));
+  }
+
   if (isFieldPath && !user) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
@@ -91,6 +101,8 @@ export const config = {
     "/installations/:path*",
     "/invoices",
     "/invoices/:path*",
+    "/communications",
+    "/communications/:path*",
     "/login",
     "/admin",
     "/admin/:path*",

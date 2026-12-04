@@ -99,7 +99,12 @@ function destinationForRole(role: string | undefined, next: string | null) {
   }
 
   if (role === "OFFICE_USER") {
-    return next === "/admin" || next?.startsWith("/admin/tracking") || next?.startsWith("/admin/jobs") ? next : "/admin";
+    return next === "/admin" ||
+      next?.startsWith("/admin/tracking") ||
+      next?.startsWith("/admin/jobs") ||
+      next?.startsWith("/admin/communications")
+      ? next
+      : "/admin";
   }
 
   if (

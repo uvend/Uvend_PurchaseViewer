@@ -19,6 +19,17 @@ model User {
   jobsAssigned Job[]        @relation("JobAssigner")
   jobNotes     JobNote[]
   invoices     Invoice[]
+  departmentMemberships DepartmentMembership[]
+  conversationsCreated  Conversation[]         @relation("ConversationCreator")
+  conversationMembers   ConversationMember[]
+  messagesSent          Message[]              @relation("MessageSender")
+  messageReads          MessageRead[]
+  announcements         Announcement[]         @relation("AnnouncementAuthor")
+  announcementAudiences AnnouncementAudience[]
+  announcementReads     AnnouncementRead[]
+  announcementAcks      AnnouncementAcknowledgement[]
+  notifications         Notification[]
+  communicationAudits   CommunicationAuditLog[]
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 }
@@ -168,6 +179,258 @@ model Invoice {
   items       InvoiceItem[]
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
+}
+
+enum DepartmentRole {
+  MEMBER
+  MANAGER
+}
+
+enum ConversationKind {
+  DIRECT
+  GROUP
+  DEPARTMENT
+}
+
+enum ConversationMemberRole {
+  MEMBER
+  ADMIN
+}
+
+enum MessageKind {
+  TEXT
+  IMAGE
+  FILE
+  SYSTEM
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  PUBLISHED
+  EXPIRED
+  ARCHIVED
+}
+
+enum AnnouncementPriority {
+  NORMAL
+  URGENT
+}
+
+enum AudienceKind {
+  COMPANY
+  DEPARTMENT
+  USER
+}
+
+enum NotificationKind {
+  MESSAGE
+  GROUP_MESSAGE
+  MENTION
+  ANNOUNCEMENT
+  URGENT_ANNOUNCEMENT
+  ANNOUNCEMENT_UPDATED
+  ACK_REMINDER
+}
+
+model Department {
+  id          String                   @id @default(cuid())
+  name        String                   @unique
+  description String?
+  memberships DepartmentMembership[]
+  channels    Conversation[]
+  audiences   AnnouncementAudience[]
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+}
+
+model DepartmentMembership {
+  id           String         @id @default(cuid())
+  userId       String
+  departmentId String
+  role         DepartmentRole @default(MEMBER)
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department     @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  createdAt    DateTime       @default(now())
+
+  @@unique([userId, departmentId])
+}
+
+model Conversation {
+  id            String               @id @default(cuid())
+  kind          ConversationKind
+  name          String?
+  description   String?
+  imageName     String?
+  imageMimeType String?
+  imageBytes    Bytes?
+  directKey     String?              @unique
+  departmentId  String?
+  department    Department?          @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  createdById   String?
+  createdBy     User?                @relation("ConversationCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  members       ConversationMember[]
+  messages      Message[]
+  notifications Notification[]
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+}
+
+model ConversationMember {
+  id             String                 @id @default(cuid())
+  conversationId String
+  userId         String
+  role           ConversationMemberRole @default(MEMBER)
+  lastReadAt     DateTime?
+  joinedAt       DateTime               @default(now())
+  leftAt         DateTime?
+  conversation   Conversation           @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+}
+
+model Message {
+  id             String              @id @default(cuid())
+  conversationId String
+  senderId       String?
+  kind           MessageKind         @default(TEXT)
+  body           String              @db.Text
+  replyToId      String?
+  replyTo        Message?            @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies        Message[]           @relation("MessageReplies")
+  editedAt       DateTime?
+  deletedAt      DateTime?
+  conversation   Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User?               @relation("MessageSender", fields: [senderId], references: [id], onDelete: SetNull)
+  attachments    MessageAttachment[]
+  reads          MessageRead[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([conversationId, createdAt])
+}
+
+model MessageAttachment {
+  id        String   @id @default(cuid())
+  messageId String
+  fileName  String
+  mimeType  String
+  bytes     Bytes
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model MessageRead {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  readAt    DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+}
+
+model AnnouncementCategory {
+  id            String         @id @default(cuid())
+  name          String         @unique
+  announcements Announcement[]
+  createdAt     DateTime       @default(now())
+}
+
+model Announcement {
+  id               String                        @id @default(cuid())
+  title            String
+  body             String                        @db.Text
+  categoryId       String
+  priority         AnnouncementPriority          @default(NORMAL)
+  status           AnnouncementStatus            @default(DRAFT)
+  version          Int                           @default(1)
+  requireAck       Boolean                       @default(false)
+  publishAt        DateTime?
+  expiresAt        DateTime?
+  authorId         String?
+  category         AnnouncementCategory          @relation(fields: [categoryId], references: [id])
+  author           User?                         @relation("AnnouncementAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  audiences        AnnouncementAudience[]
+  reads            AnnouncementRead[]
+  acknowledgements AnnouncementAcknowledgement[]
+  attachments      AnnouncementAttachment[]
+  notifications    Notification[]
+  createdAt        DateTime                      @default(now())
+  updatedAt        DateTime                      @updatedAt
+}
+
+model AnnouncementAudience {
+  id             String       @id @default(cuid())
+  announcementId String
+  kind           AudienceKind
+  departmentId   String?
+  userId         String?
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  department     Department?  @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  user           User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AnnouncementRead {
+  id             String       @id @default(cuid())
+  announcementId String
+  userId         String
+  version        Int
+  readAt         DateTime     @default(now())
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId, version])
+}
+
+model AnnouncementAcknowledgement {
+  id             String       @id @default(cuid())
+  announcementId String
+  userId         String
+  version        Int
+  acknowledgedAt DateTime     @default(now())
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId, version])
+}
+
+model AnnouncementAttachment {
+  id             String       @id @default(cuid())
+  announcementId String
+  fileName       String
+  mimeType       String
+  bytes          Bytes
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+}
+
+model Notification {
+  id             String           @id @default(cuid())
+  recipientId    String
+  kind           NotificationKind
+  title          String
+  body           String
+  conversationId String?
+  announcementId String?
+  readAt         DateTime?
+  recipient      User             @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  conversation   Conversation?    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  announcement   Announcement?    @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  createdAt      DateTime         @default(now())
+
+  @@index([recipientId, createdAt])
+}
+
+model CommunicationAuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  targetId  String?
+  detail    String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
 }
 
 model InvoiceItem {

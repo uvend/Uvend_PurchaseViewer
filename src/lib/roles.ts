@@ -11,5 +11,10 @@ export function isOfficeRole(role: string | null | undefined) {
 }
 
 export function officePathAllowed(pathname: string) {
-  return pathname === "/admin" || pathname.startsWith("/admin/tracking") || pathname.startsWith("/admin/jobs");
+  return (
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/tracking") ||
+    pathname.startsWith("/admin/jobs") ||
+    pathname.startsWith("/admin/communications")
+  );
 }

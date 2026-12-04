@@ -39,6 +39,7 @@ export function FieldShell({
   footer,
   headerExtra,
   showNav = true,
+  wide = false,
 }: {
   title: string;
   subtitle?: string;
@@ -48,6 +49,7 @@ export function FieldShell({
   headerExtra?: ReactNode;
   tone?: "default" | "navy";
   showNav?: boolean;
+  wide?: boolean;
 }) {
   const pathname = usePathname();
   const home = pathname === "/";
@@ -80,7 +82,12 @@ export function FieldShell({
 
   return (
     <div className="h-dvh min-h-0 w-full bg-canvas">
-      <div className="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col bg-canvas sm:border-x sm:border-border">
+      <div
+        className={cn(
+          "mx-auto flex h-full min-h-0 w-full flex-col bg-canvas sm:border-x sm:border-border",
+          wide ? "max-w-6xl" : "max-w-3xl",
+        )}
+      >
         <header className="relative z-20 shrink-0 overflow-hidden bg-sidebar pt-[env(safe-area-inset-top)] text-white">
           <svg className="pointer-events-none absolute top-0 right-0 h-full w-36 opacity-50" viewBox="0 0 140 80" aria-hidden>
             <path d="M40 0 C 70 20, 90 10, 140 28 L 140 0 Z" fill="var(--wave-1)" />
