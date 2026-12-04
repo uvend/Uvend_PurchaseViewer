@@ -12,7 +12,7 @@ export const ticketInclude = {
 
 const statusLabel: Record<TicketStatus, string> = {
   PENDING: "Pending",
-  APPROVED: "Approved",
+  APPROVED: "Assigned",
   DENIED: "Denied",
   CHAT: "Moved to chat",
   ACCEPTED: "Accepted",
@@ -80,6 +80,49 @@ export async function openDirectChat(leftId: string, rightId: string, createdByI
   });
 
   return conversation.id;
+}
+
+const ticketNoticeCategory = "IT tickets";
+
+export async function publishAssignedTicketNotice(input: {
+  managerId: string;
+  departmentId: string;
+  title: string;
+  description: string;
+}) {
+  const existing = await prisma.announcementCategory.findUnique({ where: { name: ticketNoticeCategory } });
+  const category =
+    existing ??
+    (await prisma.announcementCategory.create({
+      data: { name: ticketNoticeCategory },
+    }));
+
+  const announcement = await prisma.announcement.create({
+    data: {
+      title: input.title.slice(0, 180),
+      body: `${input.title}\n\n${input.description}\n\nAssigned and waiting for an IT member to accept it.`,
+      categoryId: category.id,
+      status: "PUBLISHED",
+      publishAt: new Date(),
+      authorId: input.managerId,
+      audiences: {
+        create: {
+          kind: "DEPARTMENT",
+          departmentId: input.departmentId,
+        },
+      },
+    },
+  });
+
+  return announcement.id;
+}
+
+export async function closeAssignedTicketNotice(announcementId?: string | null) {
+  if (!announcementId) {
+    return;
+  }
+
+  await prisma.announcement.delete({ where: { id: announcementId } }).catch(() => undefined);
 }
 
 export async function notifyItMembers(

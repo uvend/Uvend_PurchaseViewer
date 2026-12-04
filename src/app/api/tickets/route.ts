@@ -100,10 +100,10 @@ export async function POST(request: Request) {
     const line = ticketLogLine(ticket.number, openedBy, ticket.title, "PENDING");
     await writeTicketLog(ticket.id, line);
     await notifyItMembers(
-      department.memberships.map((row) => row.userId),
+      department.memberships.filter((row) => row.role === "MANAGER").map((row) => row.userId),
       {
-        title: "New IT ticket",
-        body: `${line}. Check the IT board.`,
+        title: "IT ticket to assign",
+        body: `${line}. Assign it to post it on the IT notice board.`,
         ticketId: ticket.id,
         exceptUserId: user.userId,
       },

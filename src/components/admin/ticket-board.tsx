@@ -35,7 +35,7 @@ type Ticket = {
 
 const statusLabel: Record<TicketStatus, string> = {
   PENDING: "Pending",
-  APPROVED: "Approved",
+  APPROVED: "Assigned",
   DENIED: "Denied",
   CHAT: "Moved to chat",
   ACCEPTED: "Accepted",
@@ -262,7 +262,10 @@ export function TicketBoard({ boardPath, chatBase }: { boardPath: string; chatBa
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
           <div>
             <h2 className="text-sm font-semibold">{access.member ? "IT board" : "Your tickets"}</h2>
-            <p className="text-xs text-slate-500">{tickets.length} tickets</p>
+            <p className="text-xs text-slate-500">
+              {tickets.length} tickets
+              {access.member ? " · Assign posts it on the IT notice board. Accept tells the whole department." : ""}
+            </p>
           </div>
           {access.member ? (
             <Button onClick={() => void exportTickets()} size="sm" type="button" variant="outline">
@@ -309,7 +312,7 @@ export function TicketBoard({ boardPath, chatBase }: { boardPath: string; chatBa
                       {access.manager && ticket.status === "PENDING" ? (
                         <>
                           <Button disabled={busy} onClick={() => void act(ticket.id, "approve")} size="sm" type="button">
-                            Approve
+                            Assign
                           </Button>
                           <Button disabled={busy} onClick={() => setDenyId(ticket.id)} size="sm" type="button" variant="outline">
                             Deny

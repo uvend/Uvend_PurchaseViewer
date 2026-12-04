@@ -371,6 +371,7 @@ model Announcement {
   acknowledgements AnnouncementAcknowledgement[]
   attachments      AnnouncementAttachment[]
   notifications    Notification[]
+  ticket           Ticket?
   createdAt        DateTime                      @default(now())
   updatedAt        DateTime                      @updatedAt
 }
@@ -456,6 +457,8 @@ model Ticket {
   decidedBy      User?          @relation("TicketDecider", fields: [decidedById], references: [id], onDelete: SetNull)
   decidedAt      DateTime?
   conversationId String?
+  announcementId String?        @unique
+  announcement   Announcement?  @relation(fields: [announcementId], references: [id], onDelete: SetNull)
   acceptedById   String?
   acceptedBy     User?          @relation("TicketAcceptor", fields: [acceptedById], references: [id], onDelete: SetNull)
   acceptedAt     DateTime?

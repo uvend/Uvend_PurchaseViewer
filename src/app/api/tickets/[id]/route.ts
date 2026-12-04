@@ -3,9 +3,11 @@ import { requireUser } from "@/lib/auth";
 import { databaseErrorResponse } from "@/lib/db";
 import { prisma } from "@/lib/prisma";
 import {
+  closeAssignedTicketNotice,
   itDepartment,
   notifyItMembers,
   openDirectChat,
+  publishAssignedTicketNotice,
   personName,
   ticketInclude,
   ticketLogLine,
@@ -111,25 +113,24 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         return NextResponse.json({ ticket: updated, conversationId });
       }
 
+      const line = lineFor("APPROVED");
+      const announcementId = await publishAssignedTicketNotice({
+        managerId: user.userId,
+        departmentId: department.id,
+        title: line,
+        description: ticket.description,
+      });
       const updated = await prisma.ticket.update({
         where: { id },
         data: {
           status: "APPROVED",
           decidedById: user.userId,
           decidedAt: new Date(),
+          announcementId,
         },
         include: ticketInclude,
       });
-      const line = lineFor("APPROVED");
       await writeTicketLog(id, line);
-      await notifyItMembers(
-        department.memberships.map((row) => row.userId),
-        {
-          title: "IT ticket ready to accept",
-          body: `${line}. Open the IT board and accept it to start the timer.`,
-          ticketId: id,
-        },
-      );
       return NextResponse.json({ ticket: updated });
     }
 
@@ -138,7 +139,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         return NextResponse.json({ error: "Only IT members can accept a ticket." }, { status: 403 });
       }
       if (ticket.status !== "APPROVED") {
-        return NextResponse.json({ error: "A manager has to approve the ticket before it can be accepted." }, { status: 400 });
+        return NextResponse.json({ error: "A manager has to assign the ticket before it can be accepted." }, { status: 400 });
       }
       const updated = await prisma.ticket.update({
         where: { id },
@@ -151,6 +152,16 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       });
       const line = lineFor("ACCEPTED");
       await writeTicketLog(id, line);
+      await closeAssignedTicketNotice(ticket.announcementId);
+      await notifyItMembers(
+        department.memberships.map((row) => row.userId),
+        {
+          title: "IT ticket accepted",
+          body: line,
+          ticketId: id,
+          exceptUserId: user.userId,
+        },
+      );
       return NextResponse.json({ ticket: updated });
     }
 
