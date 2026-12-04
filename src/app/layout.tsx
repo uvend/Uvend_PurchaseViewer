@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { NotificationSound } from "@/components/communications/notification-sound";
 import { ThemeSync } from "@/components/theme-sync";
 import "./globals.css";
 
@@ -39,6 +40,7 @@ export default function RootLayout({
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
         <ThemeSync />
+        <NotificationSound />
         {children}
       </body>
     </html>
