@@ -12,11 +12,11 @@ export async function GET() {
   try {
     const record = await prisma.user.findUnique({
       where: { id: user.userId },
-      select: { name: true },
+      select: { name: true, email: true },
     });
 
-    return NextResponse.json({ user: { ...user, name: record?.name ?? null } });
+    return NextResponse.json({ user: { ...user, name: record?.name ?? null, email: record?.email ?? null } });
   } catch {
-    return NextResponse.json({ user: { ...user, name: null } });
+    return NextResponse.json({ user: { ...user, name: null, email: null } });
   }
 }

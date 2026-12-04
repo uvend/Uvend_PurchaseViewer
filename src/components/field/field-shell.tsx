@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, House, LayoutDashboard, ShoppingBag, Wrench } from "lucide-react";
+import { ChevronLeft, House, LayoutDashboard, Settings, ShoppingBag, Wrench } from "lucide-react";
 import { AdminLogoutButton } from "@/app/admin/AdminLogoutButton";
 import { isOfficeRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,12 @@ const fieldNav = [
     label: "Jobs",
     icon: Wrench,
     match: (path: string) => path.startsWith("/installations"),
+  },
+  {
+    href: "/settings",
+    label: "Settings",
+    icon: Settings,
+    match: (path: string) => path === "/settings" || path.startsWith("/settings/"),
   },
 ];
 

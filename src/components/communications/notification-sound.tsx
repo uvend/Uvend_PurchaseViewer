@@ -2,8 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-
-const SOUND = "/sounds/notification.mp3";
+import { notificationToneEvent, notificationToneFile } from "@/lib/notification-tone";
 
 export function NotificationSound() {
   const pathname = usePathname();
@@ -11,8 +10,13 @@ export function NotificationSound() {
   path.current = pathname;
 
   useEffect(() => {
-    const sound = new Audio(SOUND);
+    const sound = new Audio(notificationToneFile());
     sound.preload = "auto";
+    const useSelectedTone = () => {
+      sound.src = notificationToneFile();
+      sound.load();
+    };
+    window.addEventListener(notificationToneEvent, useSelectedTone);
     let previous: number | null = null;
     let cancelled = false;
 
@@ -58,6 +62,7 @@ export function NotificationSound() {
       cancelled = true;
       window.clearInterval(timer);
       window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener(notificationToneEvent, useSelectedTone);
       sound.pause();
     };
   }, []);

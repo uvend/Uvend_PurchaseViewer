@@ -68,7 +68,6 @@ const nav = [
     href: "/admin/settings",
     label: "Settings",
     icon: Settings,
-    adminOnly: true,
     match: (path: string) => path.startsWith("/admin/settings"),
   },
   { href: "/", label: "Field", icon: Smartphone, match: (path: string) => path === "/" },
@@ -352,11 +351,9 @@ function AccountChip({ compact = false }: { compact?: boolean }) {
             compact ? "top-12 right-0 w-40" : "right-3 bottom-16 left-3",
           )}
         >
-          {account.rawRole === "ADMIN" ? (
-            <Link className="block rounded-lg px-3 py-2 text-sm text-white hover:bg-white/10" href="/admin/settings">
-              Settings
-            </Link>
-          ) : null}
+          <Link className="block rounded-lg px-3 py-2 text-sm text-white hover:bg-white/10" href="/admin/settings">
+            Settings
+          </Link>
           <button className="block w-full rounded-lg px-3 py-2 text-left text-sm text-white hover:bg-white/10" onClick={logout} type="button">
             Log out
           </button>
