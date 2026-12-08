@@ -18,6 +18,7 @@ model User {
   assignedJobs Job[]        @relation("JobAssignee")
   jobsAssigned Job[]        @relation("JobAssigner")
   jobNotes     JobNote[]
+  jobPhotos    JobPhoto[]
   invoices     Invoice[]
   departmentMemberships DepartmentMembership[]
   conversationsCreated  Conversation[]         @relation("ConversationCreator")
@@ -133,6 +134,12 @@ enum InvoiceItemKind {
   TOOLS
 }
 
+enum JobPhotoKind {
+  START_METER
+  END_METER
+  END_SITE
+}
+
 model Job {
   id             String     @id @default(cuid())
   title          String
@@ -151,7 +158,9 @@ model Job {
   endsAt         DateTime?
   bufferMinutes  Int        @default(0)
   completedAt    DateTime?
+  startedAt      DateTime?
   notes          JobNote[]
+  photos         JobPhoto[]
   invoices       Invoice[]
   purchases      Purchase[]
   createdAt      DateTime   @default(now())
@@ -170,6 +179,26 @@ model JobNote {
   longitude      Float?
   locationStatus String?
   createdAt      DateTime @default(now())
+}
+
+model JobPhoto {
+  id             String       @id @default(cuid())
+  jobId          String
+  job            Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id])
+  kind           JobPhotoKind
+  imageName      String
+  imageMimeType  String
+  imageBytes     Bytes
+  latitude       Float
+  longitude      Float
+  locationStatus String
+  meterNumber    String?
+  ocrText        String?      @db.Text
+  createdAt      DateTime     @default(now())
+
+  @@unique([jobId, kind])
 }
 
 model Invoice {

@@ -12,6 +12,16 @@ const personSelect = {
   username: true,
 };
 
+function withPhotoUrls<T extends { id: string; photos: { kind: string }[] }>(job: T) {
+  return {
+    ...job,
+    photos: job.photos.map((photo) => ({
+      ...photo,
+      imageUrl: `/api/jobs/${job.id}/photos/${photo.kind}`,
+    })),
+  };
+}
+
 const jobInclude = {
   assignedBy: {
     select: personSelect,
@@ -30,6 +40,20 @@ const jobInclude = {
           username: true,
         },
       },
+    },
+  },
+  photos: {
+    orderBy: {
+      createdAt: "asc" as const,
+    },
+    select: {
+      id: true,
+      kind: true,
+      latitude: true,
+      longitude: true,
+      locationStatus: true,
+      meterNumber: true,
+      createdAt: true,
     },
   },
   invoices: {
@@ -74,7 +98,7 @@ export async function GET(
       return NextResponse.json({ error: "This job is not assigned to you" }, { status: 403 });
     }
 
-    return NextResponse.json({ job });
+    return NextResponse.json({ job: withPhotoUrls(job) });
   } catch (error) {
     const { error: message, status } = databaseErrorResponse(error, "Could not load job");
     return NextResponse.json({ error: message }, { status });
@@ -133,6 +157,31 @@ export async function PATCH(
     return NextResponse.json({ error: schedule.error }, { status: 400 });
   }
 
+  if (payload.status === "COMPLETE") {
+    const existingJob = await prisma.job.findUnique({
+      where: { id },
+      select: {
+        photos: {
+          where: { kind: { in: ["END_METER", "END_SITE"] } },
+          select: { kind: true },
+        },
+      },
+    });
+
+    if (!existingJob) {
+      return NextResponse.json({ error: "Job not found" }, { status: 404 });
+    }
+
+    const kinds = new Set(existingJob.photos.map((photo) => photo.kind));
+
+    if (!kinds.has("END_METER") || !kinds.has("END_SITE")) {
+      return NextResponse.json(
+        { error: "Photograph the new meter and the job site before finishing." },
+        { status: 400 },
+      );
+    }
+  }
+
   try {
     if (schedule && !("error" in schedule) && payload.status !== "COMPLETE") {
       const clash = await conflictingJob(
@@ -175,7 +224,7 @@ export async function PATCH(
       }),
     );
 
-    return NextResponse.json({ job });
+    return NextResponse.json({ job: withPhotoUrls(job) });
   } catch (error) {
     const { error: message, status } = databaseErrorResponse(error, "Could not update job");
     return NextResponse.json({ error: message }, { status });

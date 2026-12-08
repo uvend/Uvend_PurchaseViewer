@@ -25,7 +25,13 @@ A purchase has four steps.
 
 ### Jobs
 
-The Jobs list shows only cards assigned to the signed-in person. Open one to see the customer, job type, meter, address, phone, expected time, and travel buffer on the page. Notes can be typed or recorded. **Done** marks the job finished and stores the time it was actually completed.
+The Jobs list shows only cards assigned to the signed-in person. Open one to see the customer, job type, meter, address, phone, expected time, and travel buffer.
+
+**Start** photographs the existing meter. The app reads the meter number into a field the tech can correct, and it stores that number with the photo. The job does not start without a GPS fix. If location fails, the screen says “Please Try Again”.
+
+After the job has started, notes can be typed or recorded. Each note stores a GPS fix.
+
+**Finish job** needs two more photos, each with its own GPS fix: the new meter, and the job site so the office can see that the work is neat. The job is marked finished only after both photos are saved, and the finish time is stored.
 
 Invoices are hidden in the field app for now.
 

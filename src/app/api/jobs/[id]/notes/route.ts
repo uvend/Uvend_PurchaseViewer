@@ -30,12 +30,23 @@ export async function POST(
     const job = await withDbRetry(() =>
       prisma.job.findUnique({
         where: { id },
-        select: { id: true, status: true },
+        select: {
+          id: true,
+          status: true,
+          photos: {
+            where: { kind: "START_METER" },
+            select: { id: true },
+          },
+        },
       }),
     );
 
     if (!job) {
       return NextResponse.json({ error: "Job not found" }, { status: 404 });
+    }
+
+    if (job.status !== "COMPLETE" && job.photos.length === 0) {
+      return NextResponse.json({ error: "Photograph the meter before adding a note." }, { status: 400 });
     }
 
     const note = await withDbRetry(() =>
@@ -59,17 +70,6 @@ export async function POST(
         },
       }),
     );
-
-    if (job.status === "TODO") {
-      await withDbRetry(() =>
-        prisma.job.update({
-          where: { id },
-          data: {
-            status: "ACTIVE",
-          },
-        }),
-      );
-    }
 
     return NextResponse.json({ note }, { status: 201 });
   } catch (error) {
