@@ -34,6 +34,7 @@ type JobRow = {
   status: JobStatus;
   kind: JobKind | null;
   meterNumber: string | null;
+  secondMeterNumber: string | null;
   startsAt: string | null;
   endsAt: string | null;
   bufferMinutes: number;
@@ -51,6 +52,7 @@ type JobForm = {
   customerPhone: string;
   address: string;
   meterNumber: string;
+  secondMeterNumber: string;
   assignedById: string;
   assignedUserId: string;
   startsAt: string;
@@ -71,6 +73,7 @@ const emptyForm: JobForm = {
   customerPhone: "",
   address: "",
   meterNumber: "",
+  secondMeterNumber: "",
   assignedById: "",
   assignedUserId: "",
   startsAt: "",
@@ -195,6 +198,7 @@ export default function AdminJobsPage() {
       body: JSON.stringify({
         kind: job.kind,
         meterNumber: job.meterNumber,
+        secondMeterNumber: job.secondMeterNumber,
         assignedById: job.assignedBy?.id || form.assignedById,
         assignedUserId: slot.assignedUserId,
         startsAt: slot.startsAt,
@@ -304,6 +308,14 @@ export default function AdminJobsPage() {
             {meterRequired(form.kind) ? null : <p className="text-xs text-slate-500">Optional for this job type.</p>}
           </div>
           <div className="grid gap-2">
+            <Label htmlFor="second-meter">Second meter number</Label>
+            <Input
+              id="second-meter"
+              onChange={(event) => setForm({ ...form, secondMeterNumber: event.target.value })}
+              value={form.secondMeterNumber}
+            />
+          </div>
+          <div className="grid gap-2">
             <Label htmlFor="assigned-by">Assigned by</Label>
             <select
               className={controlClass}
@@ -393,6 +405,7 @@ export default function AdminJobsPage() {
                 <span className="text-slate-500">
                   {kindLabel(job.kind)}
                   {job.meterNumber ? ` · Meter ${job.meterNumber}` : ""}
+                  {job.secondMeterNumber ? ` · Second meter ${job.secondMeterNumber}` : ""}
                 </span>
                 <span className="text-slate-500">{assignee}</span>
                 <span className="text-slate-500">
@@ -427,6 +440,7 @@ export default function AdminJobsPage() {
                       </Link>
                       <span className="block text-xs text-slate-500">
                         {job.meterNumber ? `Meter ${job.meterNumber}` : job.address}
+                        {job.secondMeterNumber ? ` · ${job.secondMeterNumber}` : ""}
                       </span>
                     </td>
                     <td className="px-3 py-3 text-slate-600">{job.customerName}</td>

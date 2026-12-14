@@ -54,6 +54,7 @@ export async function GET(
       createdAt: job.createdAt,
       kind: kindLabel(job.kind),
       meterNumber: job.meterNumber,
+      secondMeterNumber: job.secondMeterNumber,
       assignedBy: personName(job.assignedBy) || null,
       assignedTo: personName(job.assignedUser) || null,
       slot: job.startsAt && job.endsAt ? formatSlot(job.startsAt, job.endsAt) : null,

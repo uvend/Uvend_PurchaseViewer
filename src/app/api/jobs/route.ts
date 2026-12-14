@@ -75,6 +75,7 @@ export async function POST(request: Request) {
     status?: "TODO" | "ACTIVE" | "COMPLETE";
     kind?: string;
     meterNumber?: string;
+    secondMeterNumber?: string;
     assignedById?: string;
     assignedUserId?: string;
     startsAt?: string;
@@ -129,6 +130,7 @@ export async function POST(request: Request) {
         status: payload.status ?? "TODO",
         kind: schedule.kind,
         meterNumber: schedule.meterNumber,
+        secondMeterNumber: schedule.secondMeterNumber,
         assignedById: schedule.assignedById,
         assignedUserId: schedule.assignedUserId,
         startsAt: schedule.startsAt,

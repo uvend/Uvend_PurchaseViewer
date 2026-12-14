@@ -20,6 +20,7 @@ type JobCard = {
   status: JobStatus;
   kind: JobKind | null;
   meterNumber: string | null;
+  secondMeterNumber: string | null;
   startsAt: string | null;
   endsAt: string | null;
 };
@@ -36,7 +37,7 @@ export default function InstallationsPage() {
     }
 
     return jobs.filter((job) =>
-      [job.title, job.customerName, job.address, job.customerPhone ?? "", job.meterNumber ?? ""].join(" ").toLowerCase().includes(needle),
+      [job.title, job.customerName, job.address, job.customerPhone ?? "", job.meterNumber ?? "", job.secondMeterNumber ?? ""].join(" ").toLowerCase().includes(needle),
     );
   }, [jobs, query]);
 
@@ -95,6 +96,7 @@ export default function InstallationsPage() {
             <span className="text-sm text-muted-foreground">
               {kindLabel(job.kind)}
               {job.meterNumber ? ` · Meter ${job.meterNumber}` : ""}
+              {job.secondMeterNumber ? ` · Second meter ${job.secondMeterNumber}` : ""}
             </span>
             {job.startsAt && job.endsAt ? (
               <span className="text-sm text-muted-foreground">Expected {formatSlot(job.startsAt, job.endsAt)}</span>

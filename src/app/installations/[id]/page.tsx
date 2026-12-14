@@ -45,6 +45,7 @@ type JobDetail = {
   status: "TODO" | "ACTIVE" | "COMPLETE";
   kind: JobKind | null;
   meterNumber: string | null;
+  secondMeterNumber: string | null;
   startsAt: string | null;
   endsAt: string | null;
   bufferMinutes: number;
@@ -502,6 +503,7 @@ export default function InstallationJobPage() {
         <p className="text-muted-foreground">
           {kindLabel(job.kind)}
           {job.meterNumber ? ` · Meter ${job.meterNumber}` : ""}
+          {job.secondMeterNumber ? ` · Second meter ${job.secondMeterNumber}` : ""}
         </p>
         {startPhoto?.meterNumber ? <p className="text-muted-foreground">Meter read {startPhoto.meterNumber}</p> : null}
         {job.startsAt && job.endsAt ? (

@@ -24,6 +24,7 @@ type JobDetail = {
   status: JobStatus;
   kind: JobKind | null;
   meterNumber: string | null;
+  secondMeterNumber: string | null;
   startsAt: string | null;
   endsAt: string | null;
   bufferMinutes: number;
@@ -72,6 +73,7 @@ type EditForm = {
   customerPhone: string;
   address: string;
   meterNumber: string;
+  secondMeterNumber: string;
   assignedById: string;
   assignedUserId: string;
   startsAt: string;
@@ -154,6 +156,7 @@ export default function AdminJobDetailPage() {
       customerPhone: job.customerPhone ?? "",
       address: job.address,
       meterNumber: job.meterNumber ?? "",
+      secondMeterNumber: job.secondMeterNumber ?? "",
       assignedById: job.assignedBy?.id ?? "",
       assignedUserId: job.assignedUser?.id ?? "",
       startsAt: job.startsAt ? localDateTimeInput(new Date(job.startsAt)) : "",
@@ -286,6 +289,14 @@ export default function AdminJobDetailPage() {
             />
           </div>
           <div className="grid gap-2">
+            <Label htmlFor="edit-second-meter">Second meter number</Label>
+            <Input
+              id="edit-second-meter"
+              onChange={(event) => setEdit({ ...edit, secondMeterNumber: event.target.value })}
+              value={edit.secondMeterNumber}
+            />
+          </div>
+          <div className="grid gap-2">
             <Label htmlFor="edit-by">Assigned by</Label>
             <select className={controlClass} id="edit-by" onChange={(event) => setEdit({ ...edit, assignedById: event.target.value })} required value={edit.assignedById}>
               <option value="">Choose an office person</option>
@@ -340,6 +351,7 @@ export default function AdminJobDetailPage() {
           {job.customerPhone ? <p className="text-muted-foreground">{job.customerPhone}</p> : null}
           <p className="text-muted-foreground">{kindLabel(job.kind)}</p>
           {job.meterNumber ? <p className="text-muted-foreground">Meter {job.meterNumber}</p> : null}
+          {job.secondMeterNumber ? <p className="text-muted-foreground">Second meter {job.secondMeterNumber}</p> : null}
           {scannedMeter ? <p className="text-muted-foreground">Meter read {scannedMeter}</p> : null}
           <p className="text-muted-foreground">Assigned by {personName(job.assignedBy) || "not recorded"}</p>
           <p className="text-muted-foreground">Assigned to {personName(job.assignedUser) || "nobody"}</p>

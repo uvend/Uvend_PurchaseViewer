@@ -43,6 +43,7 @@ export type JobCardDocument = {
   createdAt: Date;
   kind: string | null;
   meterNumber: string | null;
+  secondMeterNumber: string | null;
   assignedBy: string | null;
   assignedTo: string | null;
   slot: string | null;
@@ -122,6 +123,7 @@ export async function renderJobCard(card: JobCardDocument) {
     card.customerPhone ? `Mobile: ${card.customerPhone}` : null,
     card.customerEmail ? `Email: ${card.customerEmail}` : null,
     card.meterNumber ? `Meter: ${card.meterNumber}` : null,
+    card.secondMeterNumber ? `Second meter: ${card.secondMeterNumber}` : null,
     card.slot,
   ].filter((line): line is string => Boolean(line));
 

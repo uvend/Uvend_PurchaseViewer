@@ -59,6 +59,7 @@ export function localDateTimeInput(date: Date) {
 export function readJobSchedule(input: {
   kind?: string;
   meterNumber?: string;
+  secondMeterNumber?: string;
   assignedUserId?: string;
   assignedById?: string;
   startsAt?: string;
@@ -70,6 +71,7 @@ export function readJobSchedule(input: {
   }
 
   const meterNumber = input.meterNumber?.trim() ?? "";
+  const secondMeterNumber = input.secondMeterNumber?.trim() ?? "";
 
   if (meterRequired(input.kind) && !meterNumber) {
     return { error: "Add the meter number." as const };
@@ -99,6 +101,7 @@ export function readJobSchedule(input: {
   return {
     kind: input.kind,
     meterNumber: meterNumber || null,
+    secondMeterNumber: secondMeterNumber || null,
     assignedById: input.assignedById,
     assignedUserId: input.assignedUserId,
     startsAt,

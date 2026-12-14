@@ -125,6 +125,7 @@ export async function PATCH(
     address?: string;
     kind?: string;
     meterNumber?: string;
+    secondMeterNumber?: string;
     assignedById?: string;
     assignedUserId?: string;
     startsAt?: string;
@@ -239,6 +240,7 @@ export async function PATCH(
                 ...(drive ? { latitude: drive.latitude, longitude: drive.longitude } : {}),
                 kind: schedule.kind,
                 meterNumber: schedule.meterNumber,
+                secondMeterNumber: schedule.secondMeterNumber,
                 assignedById: schedule.assignedById,
                 assignedUserId: schedule.assignedUserId,
                 startsAt: schedule.startsAt,

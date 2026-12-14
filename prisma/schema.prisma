@@ -154,11 +154,12 @@ model Job {
   latitude       Float?
   longitude      Float?
   status         JobStatus  @default(TODO)
-  kind           JobKind?
-  meterNumber    String?
-  assignedById   String?
-  assignedBy     User?      @relation("JobAssigner", fields: [assignedById], references: [id])
-  assignedUserId String?
+  kind              JobKind?
+  meterNumber       String?
+  secondMeterNumber String?
+  assignedById      String?
+  assignedBy        User?      @relation("JobAssigner", fields: [assignedById], references: [id])
+  assignedUserId    String?
   assignedUser   User?      @relation("JobAssignee", fields: [assignedUserId], references: [id])
   startsAt       DateTime?
   endsAt         DateTime?
