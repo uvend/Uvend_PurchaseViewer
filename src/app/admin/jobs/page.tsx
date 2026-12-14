@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/notice";
 import { panelClass } from "@/components/admin/panel";
 import { formatDateTime } from "@/lib/format";
-import { defaultTimeSlot, formatSlot, isJobKind, jobKindLabel, jobKinds, kindLabel, localDateTimeInput, personName, type JobKind } from "@/lib/job-schedule";
+import { defaultTimeSlot, formatSlot, isJobKind, jobKindLabel, jobKinds, kindLabel, localDateTimeInput, meterRequired, personName, type JobKind } from "@/lib/job-schedule";
 import { initials } from "@/lib/format";
 
 type JobStatus = "TODO" | "ACTIVE" | "COMPLETE";
@@ -66,7 +66,7 @@ const statusLabel: Record<JobStatus, string> = {
 
 const emptyForm: JobForm = {
   kind: "NEW_METER",
-  title: "New meter",
+  title: "Meter Installation",
   customerName: "",
   customerPhone: "",
   address: "",
@@ -145,7 +145,7 @@ export default function AdminJobsPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(form),
     });
-    const data = (await response.json()) as { error?: string };
+    const data = (await response.json()) as { error?: string; travelNote?: string };
 
     if (!response.ok) {
       setMessage(data.error || "Could not create job card.");
@@ -157,7 +157,7 @@ export default function AdminJobsPage() {
       ...defaultTimeSlot(),
       assignedById: current.assignedById,
     }));
-    setMessage("Job card created. The travel buffer after it is held on the calendar.");
+    setMessage(data.travelNote ? `Job card created. ${data.travelNote}` : "Job card created. The travel buffer after it is held on the calendar.");
     setCreating(false);
     await loadJobs();
   }
@@ -205,14 +205,14 @@ export default function AdminJobsPage() {
         address: job.address,
       }),
     });
-    const data = (await response.json()) as { error?: string };
+    const data = (await response.json()) as { error?: string; travelNote?: string };
 
     if (!response.ok) {
       setMessage(data.error || "Could not place that job.");
       return;
     }
 
-    setMessage("Job placed on the calendar, with the travel buffer held after it.");
+    setMessage(data.travelNote ? `Job placed on the calendar. ${data.travelNote}` : "Job placed on the calendar, with the travel buffer held after it.");
     setSlot(null);
     await loadJobs();
   }
@@ -222,13 +222,12 @@ export default function AdminJobsPage() {
       return;
     }
 
+    const presets = new Set<string>([...Object.values(jobKindLabel), "New meter"]);
+
     setForm((current) => ({
       ...current,
       kind,
-      title:
-        current.title === "" || current.title === jobKindLabel.NEW_METER || current.title === jobKindLabel.METER_REPLACEMENT
-          ? jobKindLabel[kind]
-          : current.title,
+      title: current.title === "" || presets.has(current.title) ? jobKindLabel[kind] : current.title,
     }));
   }
 
@@ -299,9 +298,10 @@ export default function AdminJobsPage() {
             <Input
               id="meter"
               onChange={(event) => setForm({ ...form, meterNumber: event.target.value })}
-              required
+              required={meterRequired(form.kind)}
               value={form.meterNumber}
             />
+            {meterRequired(form.kind) ? null : <p className="text-xs text-slate-500">Optional for this job type.</p>}
           </div>
           <div className="grid gap-2">
             <Label htmlFor="assigned-by">Assigned by</Label>
@@ -379,7 +379,31 @@ export default function AdminJobsPage() {
           <h2 className="text-sm font-semibold">{visible.length} jobs</h2>
           <p className="text-xs text-slate-500">Expected end is the booked finish. Finished is when the field user pressed Done.</p>
         </div>
-        <div className="overflow-x-auto px-2 pt-2 pb-3">
+        <div className="grid gap-2 px-3 pt-3 pb-4 lg:hidden">
+          {visible.map((job) => {
+            const assignee = personName(job.assignedUser) || "Unassigned";
+
+            return (
+              <Link className="grid gap-1 rounded-xl border border-slate-200 p-3 text-sm" href={`/admin/jobs/${job.id}`} key={job.id}>
+                <span className="flex items-center justify-between gap-2">
+                  <strong>{job.title}</strong>
+                  <JobStatusBadge status={job.status} />
+                </span>
+                <span className="text-slate-600">{job.customerName}</span>
+                <span className="text-slate-500">
+                  {kindLabel(job.kind)}
+                  {job.meterNumber ? ` · Meter ${job.meterNumber}` : ""}
+                </span>
+                <span className="text-slate-500">{assignee}</span>
+                <span className="text-slate-500">
+                  {job.startsAt && job.endsAt ? formatSlot(job.startsAt, job.endsAt) : "Not booked"}
+                </span>
+              </Link>
+            );
+          })}
+          {visible.length === 0 ? <p className="px-1 py-4 text-sm text-slate-500">No jobs in this filter.</p> : null}
+        </div>
+        <div className="hidden overflow-x-auto px-2 pt-2 pb-3 lg:block">
           <table className="w-full min-w-[860px] text-left text-sm">
             <thead>
               <tr className="text-xs font-medium text-slate-500">

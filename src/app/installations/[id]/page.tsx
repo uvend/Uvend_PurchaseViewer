@@ -582,7 +582,7 @@ export default function InstallationJobPage() {
           <div className="grid gap-2">
             {job.notes.map((entry) => (
               <article className="grid gap-1 rounded-xl border bg-card p-4 text-sm" key={entry.id}>
-                <strong>{entry.source === "voice" ? "Voice" : "Typed"}</strong>
+                <strong>{entry.source === "voice" ? "Voice" : entry.source === "comment" ? "Comment" : "Typed"}</strong>
                 <p>{entry.text}</p>
                 <p className="text-muted-foreground">
                   {entry.user?.name || entry.user?.username || "Staff"} · {when(entry.createdAt)}

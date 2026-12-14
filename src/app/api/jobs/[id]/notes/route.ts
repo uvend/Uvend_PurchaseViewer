@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { databaseErrorResponse, withDbRetry } from "@/lib/db";
 import { prisma } from "@/lib/prisma";
+import { isOfficeRole } from "@/lib/roles";
 
 export async function POST(
   request: Request,
@@ -16,7 +17,7 @@ export async function POST(
   const { id } = await context.params;
   const payload = (await request.json()) as {
     text: string;
-    source?: "voice" | "typed";
+    source?: "voice" | "typed" | "comment";
     latitude?: number;
     longitude?: number;
     locationStatus?: string;
@@ -45,7 +46,7 @@ export async function POST(
       return NextResponse.json({ error: "Job not found" }, { status: 404 });
     }
 
-    if (job.status !== "COMPLETE" && job.photos.length === 0) {
+    if (!isOfficeRole(user.role) && job.status !== "COMPLETE" && job.photos.length === 0) {
       return NextResponse.json({ error: "Photograph the meter before adding a note." }, { status: 400 });
     }
 
@@ -55,7 +56,7 @@ export async function POST(
           jobId: id,
           userId: user.userId,
           text: payload.text.trim(),
-          source: payload.source === "voice" ? "voice" : "typed",
+          source: payload.source === "voice" ? "voice" : payload.source === "comment" ? "comment" : "typed",
           latitude: payload.latitude,
           longitude: payload.longitude,
           locationStatus: payload.locationStatus,

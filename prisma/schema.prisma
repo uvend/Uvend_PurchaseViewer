@@ -126,6 +126,10 @@ enum JobStatus {
 enum JobKind {
   NEW_METER
   METER_REPLACEMENT
+  METER_ASSESSMENT
+  SITE_INSPECTION
+  AUDIT
+  DELIVERY
 }
 
 enum InvoiceItemKind {
@@ -147,6 +151,8 @@ model Job {
   customerPhone  String?
   customerEmail  String?
   address        String
+  latitude       Float?
+  longitude      Float?
   status         JobStatus  @default(TODO)
   kind           JobKind?
   meterNumber    String?

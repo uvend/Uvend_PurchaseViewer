@@ -1,14 +1,29 @@
-export const jobKinds = ["NEW_METER", "METER_REPLACEMENT"] as const;
+export const jobKinds = [
+  "NEW_METER",
+  "METER_REPLACEMENT",
+  "METER_ASSESSMENT",
+  "SITE_INSPECTION",
+  "AUDIT",
+  "DELIVERY",
+] as const;
 
 export type JobKind = (typeof jobKinds)[number];
 
 export const jobKindLabel: Record<JobKind, string> = {
-  NEW_METER: "New meter",
-  METER_REPLACEMENT: "Meter replacement",
+  NEW_METER: "Meter Installation",
+  METER_REPLACEMENT: "Meter Replacement",
+  METER_ASSESSMENT: "Meter Assessment",
+  SITE_INSPECTION: "Site Inspection",
+  AUDIT: "Audit",
+  DELIVERY: "Delivery",
 };
 
 export function kindLabel(kind?: JobKind | null) {
   return kind ? jobKindLabel[kind] : "Job";
+}
+
+export function meterRequired(kind: JobKind) {
+  return kind === "NEW_METER" || kind === "METER_REPLACEMENT" || kind === "METER_ASSESSMENT";
 }
 
 export function isJobKind(value: string): value is JobKind {
@@ -56,7 +71,7 @@ export function readJobSchedule(input: {
 
   const meterNumber = input.meterNumber?.trim() ?? "";
 
-  if (!meterNumber) {
+  if (meterRequired(input.kind) && !meterNumber) {
     return { error: "Add the meter number." as const };
   }
 
@@ -83,7 +98,7 @@ export function readJobSchedule(input: {
 
   return {
     kind: input.kind,
-    meterNumber,
+    meterNumber: meterNumber || null,
     assignedById: input.assignedById,
     assignedUserId: input.assignedUserId,
     startsAt,

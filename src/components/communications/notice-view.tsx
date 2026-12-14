@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AttachmentLink } from "@/components/communications/attachment-link";
 import { MarkdownBody } from "@/components/communications/markdown";
 import { CommsFrame } from "@/components/communications/comms-frame";
 
@@ -88,9 +89,11 @@ export function NoticeView({ noticeId }: { noticeId: string }) {
           </div>
           <div className="mt-3 space-y-1">
             {notice.attachments?.map((file) => (
-              <a className="block text-sm text-primary" href={`/api/communications/announcement-attachments/${file.id}`} key={file.id}>
-                {file.fileName}
-              </a>
+              <AttachmentLink
+                fileName={file.fileName}
+                href={`/api/communications/announcement-attachments/${file.id}`}
+                key={file.id}
+              />
             ))}
           </div>
           {notice.requireAck && notice.status === "PUBLISHED" ? (

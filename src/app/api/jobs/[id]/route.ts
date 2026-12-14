@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { isOfficeRole } from "@/lib/roles";
 import { databaseErrorResponse, withDbRetry } from "@/lib/db";
 import { busyMessage, conflictingJob } from "@/lib/job-booking";
+import { checkDrive } from "@/lib/travel-time";
 import { readJobSchedule } from "@/lib/job-schedule";
 import { prisma } from "@/lib/prisma";
 
@@ -197,6 +198,31 @@ export async function PATCH(
       }
     }
 
+    let drive: { latitude: number; longitude: number; travelNote: string } | null = null;
+
+    if (schedule && !("error" in schedule) && payload.status !== "COMPLETE") {
+      const current = await prisma.job.findUnique({
+        where: { id },
+        select: { address: true, latitude: true, longitude: true },
+      });
+      const address = (payload.address ?? current?.address ?? "").trim();
+      const sameAddress = Boolean(current && current.address === address && current.latitude != null && current.longitude != null);
+      const checked = await checkDrive({
+        address,
+        point: sameAddress && current ? { latitude: current.latitude as number, longitude: current.longitude as number } : null,
+        assignedUserId: schedule.assignedUserId,
+        startsAt: schedule.startsAt,
+        endsAt: schedule.endsAt,
+        ignoreId: id,
+      });
+
+      if (!checked.ok) {
+        return NextResponse.json({ error: checked.error }, { status: checked.status });
+      }
+
+      drive = checked;
+    }
+
     const job = await withDbRetry(() =>
       prisma.job.update({
         where: { id },
@@ -210,6 +236,7 @@ export async function PATCH(
                 ...(payload.customerName !== undefined ? { customerName: payload.customerName.trim() } : {}),
                 ...(payload.customerPhone !== undefined ? { customerPhone: payload.customerPhone.trim() || null } : {}),
                 ...(payload.address !== undefined ? { address: payload.address.trim() } : {}),
+                ...(drive ? { latitude: drive.latitude, longitude: drive.longitude } : {}),
                 kind: schedule.kind,
                 meterNumber: schedule.meterNumber,
                 assignedById: schedule.assignedById,
@@ -224,7 +251,7 @@ export async function PATCH(
       }),
     );
 
-    return NextResponse.json({ job: withPhotoUrls(job) });
+    return NextResponse.json({ job: withPhotoUrls(job), travelNote: drive?.travelNote ?? "" });
   } catch (error) {
     const { error: message, status } = databaseErrorResponse(error, "Could not update job");
     return NextResponse.json({ error: message }, { status });

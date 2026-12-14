@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCheck, Paperclip, Search, Send, SquarePen, X } from "lucide-react";
+import { AttachmentLink } from "@/components/communications/attachment-link";
 import { CommsFrame } from "@/components/communications/comms-frame";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -610,17 +611,19 @@ export function Inbox({ conversationId }: { conversationId?: string }) {
                               ) : message.body ? (
                                 <p className="whitespace-pre-wrap break-words">{message.body}</p>
                               ) : null}
-                              {message.attachments.map((file) =>
-                                file.mimeType.startsWith("image/") ? (
-                                  <a className="mt-1 block" href={`/api/communications/attachments/${file.id}`} key={file.id}>
-                                    <img alt={file.fileName} className="max-h-52 rounded-md" src={`/api/communications/attachments/${file.id}`} />
-                                  </a>
-                                ) : (
-                                  <a className="mt-1 block underline" href={`/api/communications/attachments/${file.id}`} key={file.id}>
-                                    {file.fileName}
-                                  </a>
-                                ),
-                              )}
+                              {message.attachments.map((file) => (
+                                <div key={file.id}>
+                                  {file.mimeType.startsWith("image/") ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img alt={file.fileName} className="mt-1 max-h-52 rounded-md" src={`/api/communications/attachments/${file.id}`} />
+                                  ) : null}
+                                  <AttachmentLink
+                                    fileName={file.fileName}
+                                    href={`/api/communications/attachments/${file.id}`}
+                                    mimeType={file.mimeType}
+                                  />
+                                </div>
+                              ))}
                               {editing === message.id ? (
                                 <form
                                   className="mt-2 flex gap-2"

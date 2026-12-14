@@ -41,12 +41,17 @@ Invoices are hidden in the field app for now.
 
 **Tracking** is the purchase map and list.
 
-**Jobs** is where office staff create a job card and place it on the week calendar.
+**Jobs** is where office staff create a job card, edit it when a client reschedules, and place it on the week calendar. Job types are Meter Installation, Meter Replacement, Meter Assessment, Site Inspection, Audit, and Delivery. Open a job to leave a comment.
 
-- Set the expected start, expected end, and a travel buffer in minutes. The buffer is the drive after the job, drawn as its own block so the next booking does not sit on top of the trip.
+- Set the expected start, expected end, and a travel buffer in minutes. The buffer is drawn after the job so the next booking does not sit on top of that hold.
+- The booking also checks the drive between this address and the person’s previous and next jobs. If the gap is shorter than the drive, the booking is refused.
 - Click an open hour to place an existing job card on that time.
 - Each block shows the job title, who it is assigned to, and the expected start and end. A green line marks when the field user pressed Done.
 - A new booking is refused if it overlaps that person’s job or their travel buffer. Finishing the job frees them for another booking.
+
+**Tickets** are internal IT requests, separate from field job cards. Someone opens a ticket for the IT department. A department manager approves or denies it. An IT member accepts it, does the work, and marks it done. The ticket calendar shows when the work was requested.
+
+Files sent in internal chats are stored with the message. They stay available to people in that conversation, and can be downloaded later. A file is removed only when its message is deleted.
 
 **Reports** and **Logs** are admin only. Reports summarise invoices and purchases. Logs are sign-in events.
 

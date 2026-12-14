@@ -143,14 +143,14 @@ export function FieldShell({
               return (
                 <Link
                   className={cn(
-                    "flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] text-muted-foreground",
+                    "flex min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-2 text-[10px] text-muted-foreground sm:text-[11px]",
                     active && "bg-accent font-medium text-primary",
                   )}
                   href={item.href}
                   key={item.href}
                 >
                   <Icon className="size-4" />
-                  {item.label}
+                  <span className="w-full truncate text-center">{item.label}</span>
                 </Link>
               );
             })}

@@ -3,6 +3,7 @@ import { requireOffice, requireUser } from "@/lib/auth";
 import { isOfficeRole } from "@/lib/roles";
 import { databaseErrorResponse, withDbRetry } from "@/lib/db";
 import { busyMessage, conflictingJob } from "@/lib/job-booking";
+import { checkDrive } from "@/lib/travel-time";
 import { readJobSchedule } from "@/lib/job-schedule";
 import { prisma } from "@/lib/prisma";
 
@@ -105,6 +106,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: busyMessage(clash) }, { status: 409 });
     }
 
+    const drive = await checkDrive({
+      address: payload.address.trim(),
+      assignedUserId: schedule.assignedUserId,
+      startsAt: schedule.startsAt,
+      endsAt: schedule.endsAt,
+    });
+
+    if (!drive.ok) {
+      return NextResponse.json({ error: drive.error }, { status: drive.status });
+    }
+
     const job = await withDbRetry(() => prisma.job.create({
       data: {
         title: payload.title.trim(),
@@ -112,6 +124,8 @@ export async function POST(request: Request) {
         customerPhone: payload.customerPhone?.trim() || null,
         customerEmail: payload.customerEmail?.trim() || null,
         address: payload.address.trim(),
+        latitude: drive.latitude,
+        longitude: drive.longitude,
         status: payload.status ?? "TODO",
         kind: schedule.kind,
         meterNumber: schedule.meterNumber,
@@ -124,7 +138,7 @@ export async function POST(request: Request) {
       include: jobListInclude,
     }));
 
-    return NextResponse.json({ job }, { status: 201 });
+    return NextResponse.json({ job, travelNote: drive.travelNote }, { status: 201 });
   } catch (error) {
     const { error: message, status } = databaseErrorResponse(error, "Could not create job");
     return NextResponse.json({ error: message }, { status });
