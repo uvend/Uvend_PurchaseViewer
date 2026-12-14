@@ -20,6 +20,7 @@ model User {
   jobNotes     JobNote[]
   jobPhotos    JobPhoto[]
   invoices     Invoice[]
+  quotes       Quote[]
   departmentMemberships DepartmentMembership[]
   conversationsCreated  Conversation[]         @relation("ConversationCreator")
   conversationMembers   ConversationMember[]
@@ -218,6 +219,29 @@ model Invoice {
   items       InvoiceItem[]
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
+}
+
+model Quote {
+  id            String      @id @default(cuid())
+  customerName  String
+  customerPhone String?
+  address       String
+  kind          JobKind
+  createdById   String?
+  createdBy     User?       @relation(fields: [createdById], references: [id])
+  items         QuoteItem[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model QuoteItem {
+  id          String   @id @default(cuid())
+  quoteId     String
+  quote       Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  description String
+  quantity    Float
+  unitPrice   Float
+  createdAt   DateTime @default(now())
 }
 
 enum DepartmentRole {

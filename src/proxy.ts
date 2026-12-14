@@ -15,6 +15,8 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/installations/") ||
     pathname === "/invoices" ||
     pathname.startsWith("/invoices/") ||
+    pathname === "/quotes" ||
+    pathname.startsWith("/quotes/") ||
     pathname === "/settings" ||
     pathname.startsWith("/settings/") ||
     pathname === "/tickets" ||
@@ -76,7 +78,7 @@ function officeDestination(role: string, next: string) {
     return next;
   }
 
-  if (role === "OFFICE_USER" && officePathAllowed(next)) {
+  if (role === "OFFICE_USER" && (officePathAllowed(next) || next === "/quotes" || next.startsWith("/quotes/"))) {
     return next;
   }
 
@@ -89,6 +91,7 @@ function fieldDestination(next: string) {
     next.startsWith("/purchase") ||
     next.startsWith("/installations") ||
     next.startsWith("/invoices") ||
+    next.startsWith("/quotes") ||
     next === "/settings" ||
     next.startsWith("/settings/") ||
     next === "/tickets" ||
@@ -109,6 +112,8 @@ export const config = {
     "/installations/:path*",
     "/invoices",
     "/invoices/:path*",
+    "/quotes",
+    "/quotes/:path*",
     "/settings",
     "/settings/:path*",
     "/tickets",

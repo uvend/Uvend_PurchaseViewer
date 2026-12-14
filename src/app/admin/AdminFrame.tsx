@@ -15,6 +15,7 @@ import {
   Megaphone,
   Menu,
   MessageSquare,
+  Receipt,
   ScrollText,
   Settings,
   Smartphone,
@@ -34,6 +35,7 @@ const nav = [
     match: (path: string) => path.startsWith("/admin/tracking"),
   },
   { href: "/admin/jobs", label: "Jobs", icon: Briefcase, match: (path: string) => path.startsWith("/admin/jobs") },
+  { href: "/quotes", label: "Quotes", icon: Receipt, match: (path: string) => path === "/quotes" || path.startsWith("/quotes/") },
   { href: "/admin/tickets", label: "Tickets", icon: Ticket, match: (path: string) => path.startsWith("/admin/tickets") },
   {
     href: "/admin/communications",

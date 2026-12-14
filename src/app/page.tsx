@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, ShoppingBag, Wrench } from "lucide-react";
+import { ChevronRight, Receipt, ShoppingBag, Wrench } from "lucide-react";
 import { FieldShell } from "@/components/field/field-shell";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,14 @@ const paths = [
     icon: Wrench,
     bar: "border-l-violet-500",
     iconClass: "bg-violet-50 text-violet-600",
+  },
+  {
+    href: "/quotes",
+    title: "Make a quote",
+    detail: "Job type, lines, and a total",
+    icon: Receipt,
+    bar: "border-l-emerald-600",
+    iconClass: "bg-emerald-50 text-emerald-700",
   },
 ];
 
