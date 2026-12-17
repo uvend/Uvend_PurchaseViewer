@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
 import { databaseErrorResponse, withDbRetry } from "@/lib/db";
 import { isJobKind } from "@/lib/job-schedule";
 import { prisma } from "@/lib/prisma";
+import { requireModule } from "@/lib/session-access";
 
 type ItemPayload = {
   description?: string;
@@ -19,10 +19,10 @@ const quoteInclude = {
 };
 
 export async function GET() {
-  const user = await requireUser();
+  const user = await requireModule("quotes");
 
   if (!user) {
-    return NextResponse.json({ error: "Login required" }, { status: 401 });
+    return NextResponse.json({ error: "Office access required" }, { status: 401 });
   }
 
   try {
@@ -41,10 +41,10 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const user = await requireUser();
+  const user = await requireModule("quotes");
 
   if (!user) {
-    return NextResponse.json({ error: "Login required" }, { status: 401 });
+    return NextResponse.json({ error: "Office access required" }, { status: 401 });
   }
 
   const payload = (await request.json()) as {

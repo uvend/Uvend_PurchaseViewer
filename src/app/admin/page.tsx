@@ -24,6 +24,7 @@ import { JobStatusBadge } from "@/components/field/job-status-badge";
 import { Button } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SitePending } from "@/components/site-loading";
 import { Notice } from "@/components/ui/notice";
 import {
   formatDateTime,
@@ -88,6 +89,7 @@ export default function AdminDashboard() {
   const [selectedPurchaseId, setSelectedPurchaseId] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [boardReady, setBoardReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -118,6 +120,7 @@ export default function AdminDashboard() {
         const data = (await messagesResponse.json()) as { conversations?: DashMessage[] };
         setMessages((data.conversations ?? []).slice(0, 5));
       }
+      setBoardReady(true);
     }
 
     void loadJobs();
@@ -223,6 +226,7 @@ export default function AdminDashboard() {
       kicker="Notices, messages, purchases, and jobs"
       title="Dashboard"
     >
+      <SitePending pending={loading || !boardReady} />
       {error ? <Notice>{error}</Notice> : null}
 
       <section className="grid gap-4 lg:grid-cols-2">

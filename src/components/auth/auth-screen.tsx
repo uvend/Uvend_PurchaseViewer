@@ -2,6 +2,7 @@
 
 import { FormEvent, Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { pathAllowed, type AccessModule } from "@/lib/access";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -41,8 +42,11 @@ function AuthForm() {
         throw new Error("Invalid login");
       }
 
-      const data = (await response.json()) as { user?: { role?: string } };
-      router.replace(destinationForRole(data.user?.role, next));
+      const data = (await response.json()) as { user?: { home?: string; modules?: AccessModule[] } };
+      const modules = data.user?.modules ?? [];
+      const home = data.user?.home || "/";
+      const destination = next?.startsWith("/") && !next.startsWith("//") && pathAllowed(next, modules) ? next : home;
+      router.replace(destination);
       router.refresh();
     } catch {
       setMessage("Invalid username or password.");
@@ -52,7 +56,7 @@ function AuthForm() {
   }
 
   return (
-    <main className="grid min-h-svh place-items-center bg-muted/50 px-4 py-10">
+    <main className="grid min-h-svh place-items-center bg-muted/50 px-4 py-10" data-site-shell="">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>Covara Manager</CardTitle>
@@ -62,6 +66,7 @@ function AuthForm() {
           <form className="grid gap-4" onSubmit={login}>
             <div className="grid gap-2">
               <Label htmlFor="username">Username</Label>
+              <p className="text-xs text-muted-foreground">Include the department, such as steve@accounts.</p>
               <Input
                 autoComplete="username"
                 id="username"
@@ -91,39 +96,4 @@ function AuthForm() {
       </Card>
     </main>
   );
-}
-
-function destinationForRole(role: string | undefined, next: string | null) {
-  if (role === "ADMIN") {
-    return next?.startsWith("/admin") ? next : "/admin";
-  }
-
-  if (role === "OFFICE_USER") {
-    return next === "/admin" ||
-      next?.startsWith("/admin/tracking") ||
-      next?.startsWith("/admin/jobs") ||
-      next?.startsWith("/admin/tickets") ||
-      next?.startsWith("/admin/communications") ||
-      next?.startsWith("/admin/settings") ||
-      next === "/quotes" ||
-      next?.startsWith("/quotes/")
-      ? next
-      : "/admin";
-  }
-
-  if (
-    next === "/" ||
-    next?.startsWith("/purchase") ||
-    next?.startsWith("/installations") ||
-    next?.startsWith("/invoices") ||
-    next?.startsWith("/quotes") ||
-    next === "/settings" ||
-    next?.startsWith("/settings/") ||
-    next === "/tickets" ||
-    next?.startsWith("/tickets/")
-  ) {
-    return next;
-  }
-
-  return "/";
 }

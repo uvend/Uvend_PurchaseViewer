@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireOffice } from "@/lib/auth";
+import { seesCompanyPurchases } from "@/lib/access";
+import { getAccess } from "@/lib/session-access";
 import { prisma } from "@/lib/prisma";
 
 type RouteContext = {
@@ -10,10 +11,10 @@ type RouteContext = {
 };
 
 export async function GET(_request: Request, context: RouteContext) {
-  const office = await requireOffice();
+  const access = await getAccess();
 
-  if (!office) {
-    return NextResponse.json({ error: "Office access required" }, { status: 401 });
+  if (!access.user) {
+    return NextResponse.json({ error: "Login required" }, { status: 401 });
   }
 
   const { id, kind } = await context.params;
@@ -36,11 +37,16 @@ export async function GET(_request: Request, context: RouteContext) {
       ocrImageBytes: true,
       ocrImageMimeType: true,
       ocrImageName: true,
+      userId: true,
     },
   });
 
   if (!purchase) {
     return NextResponse.json({ error: "Purchase not found" }, { status: 404 });
+  }
+
+  if (!seesCompanyPurchases(access.tier, access.modules) && purchase.userId !== access.user.userId) {
+    return NextResponse.json({ error: "Office access required" }, { status: 401 });
   }
 
   const image =

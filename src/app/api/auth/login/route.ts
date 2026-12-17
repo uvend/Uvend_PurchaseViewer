@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
 import { authCookieName, authCookieOptions, createJwt } from "@/lib/jwt";
 import { isOfficeRole } from "@/lib/roles";
+import { buildAccess, clearViewCookie, presentUser, writeAccessCookie } from "@/lib/session-access";
 
 type LoginPayload = {
   username: string;
@@ -77,16 +78,31 @@ export async function POST(request: Request) {
     source,
   });
 
+  const access = await buildAccess({
+    userId: user.id,
+    username: user.username as string,
+    role: user.role,
+  });
+  const sessionUser = await presentUser(
+    { userId: user.id, username: user.username as string, role: user.role, exp: 0 },
+    { name: user.name, email: null },
+    access,
+    "",
+  );
   const response = NextResponse.json({
     user: {
       id: user.id,
       name: user.name,
       username: user.username,
       role: user.role,
+      modules: sessionUser.modules,
+      home: sessionUser.home,
     },
   });
 
   response.cookies.set(authCookieName, token, authCookieOptions);
+  await writeAccessCookie(response, access);
+  clearViewCookie(response);
 
   return response;
 }

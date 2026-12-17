@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { controlClass, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SitePending } from "@/components/site-loading";
 import { Notice } from "@/components/ui/notice";
 import { formatDateTime, roleLabel } from "@/lib/format";
 import type { UserRole } from "@/lib/roles";
@@ -38,8 +39,8 @@ const emptyForm: UserForm = {
 
 const groups: { role: UserRole; title: string; detail: string }[] = [
   { role: "ADMIN", title: "Admin", detail: "Office access, including people" },
-  { role: "OFFICE_USER", title: "Office user", detail: "Dash, tracking, jobs, settings, and the field app" },
-  { role: "ROAD_USER", title: "Road user", detail: "Field app and settings" },
+  { role: "OFFICE_USER", title: "Office user", detail: "Everything except people. Department logins look like steve@accounts." },
+  { role: "ROAD_USER", title: "Road user", detail: "Field app, settings, and password" },
 ];
 
 export default function UsersPage() {
@@ -168,6 +169,7 @@ export default function UsersPage() {
 
   return (
     <AdminFrame kicker="Admin, office, and road logins" title="People">
+      <SitePending pending={loading} />
       {message ? <Notice>{message}</Notice> : null}
       <section className="grid gap-4 xl:grid-cols-[minmax(280px,0.72fr)_minmax(0,1.28fr)]">
         <form className={`${panelClass} grid h-fit gap-4 p-5`} onSubmit={saveUser}>

@@ -6,6 +6,7 @@ import { Download } from "lucide-react";
 import { JobWeek, type CalendarJob } from "@/components/admin/job-week";
 import { Button } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/input";
+import { SitePending } from "@/components/site-loading";
 import { Notice } from "@/components/ui/notice";
 import { panelClass } from "@/components/admin/panel";
 import { formatDateTime } from "@/lib/format";
@@ -69,6 +70,7 @@ export function TicketBoard({ boardPath, chatBase }: { boardPath: string; chatBa
   const [viewerId, setViewerId] = useState("");
   const [access, setAccess] = useState({ manager: false, member: false });
   const [error, setError] = useState("");
+  const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [denyId, setDenyId] = useState<string | null>(null);
   const [denyNote, setDenyNote] = useState("");
@@ -88,6 +90,7 @@ export function TicketBoard({ boardPath, chatBase }: { boardPath: string; chatBa
     const response = await fetch("/api/tickets");
     if (!response.ok) {
       setError("Could not load tickets.");
+      setReady(true);
       return;
     }
     const data = (await response.json()) as {
@@ -100,6 +103,7 @@ export function TicketBoard({ boardPath, chatBase }: { boardPath: string; chatBa
     setItReady(data.itReady);
     setViewerId(data.viewerId);
     setAccess(data.access);
+    setReady(true);
   }
 
   useEffect(() => {
@@ -198,6 +202,7 @@ export function TicketBoard({ boardPath, chatBase }: { boardPath: string; chatBa
 
   return (
     <div className="grid gap-4">
+      <SitePending pending={!ready} />
       {error ? <Notice>{error}</Notice> : null}
       {!itReady ? <Notice>Create a department named IT and add its managers and members before tickets can be opened.</Notice> : null}
 

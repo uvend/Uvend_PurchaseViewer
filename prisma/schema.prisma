@@ -308,6 +308,8 @@ enum TicketStatus {
 model Department {
   id          String                   @id @default(cuid())
   name        String                   @unique
+  slug        String?                  @unique
+  modules     String[]                 @default([])
   description String?
   memberships DepartmentMembership[]
   channels    Conversation[]

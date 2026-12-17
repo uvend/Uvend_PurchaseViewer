@@ -6,6 +6,7 @@ import { AdminFrame } from "../AdminFrame";
 import { TomTomPurchaseMap } from "../TomTomPurchaseMap";
 import { Panel, panelClass } from "@/components/admin/panel";
 import { usePurchases } from "@/components/admin/use-purchases";
+import { SitePending } from "@/components/site-loading";
 import { Notice } from "@/components/ui/notice";
 import { formatDateTime, purchaserName, shortRef } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ export default function TrackingPage() {
 
   return (
     <AdminFrame kicker="GPS from logged purchases" title="Tracking">
+      <SitePending pending={loading} />
       {error ? <Notice>{error}</Notice> : null}
 
       <Panel icon={<MapPin />} subtitle={`${located.length} with a fix · ${purchases.length - located.length} without GPS`} title="Purchase locations">

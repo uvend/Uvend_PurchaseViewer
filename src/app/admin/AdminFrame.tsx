@@ -23,73 +23,97 @@ import {
   X,
 } from "lucide-react";
 import { NotificationBell } from "@/components/communications/notification-bell";
-import { initials, roleLabel } from "@/lib/format";
+import { SitePending } from "@/components/site-loading";
+import { departmentTone, type AccessModule } from "@/lib/access";
+import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const nav = [
-  { href: "/admin", label: "Dash", icon: LayoutDashboard, match: (path: string) => path === "/admin" },
+type SessionUser = {
+  name: string | null;
+  username: string;
+  tier: "admin" | "office" | "department" | "field";
+  modules: AccessModule[];
+  home: string;
+  departmentLabel: string;
+  view: string | null;
+  assignments: { slug: string; name: string }[];
+};
+
+const nav: {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  module: AccessModule;
+  match: (path: string) => boolean;
+}[] = [
+  { href: "/admin", label: "Dash", icon: LayoutDashboard, module: "dash", match: (path: string) => path === "/admin" },
   {
     href: "/admin/tracking",
     label: "Tracking",
     icon: MapPin,
+    module: "tracking",
     match: (path: string) => path.startsWith("/admin/tracking"),
   },
-  { href: "/admin/jobs", label: "Jobs", icon: Briefcase, match: (path: string) => path.startsWith("/admin/jobs") },
-  { href: "/quotes", label: "Quotes", icon: Receipt, match: (path: string) => path === "/quotes" || path.startsWith("/quotes/") },
-  { href: "/admin/tickets", label: "Tickets", icon: Ticket, match: (path: string) => path.startsWith("/admin/tickets") },
+  { href: "/admin/jobs", label: "Jobs", icon: Briefcase, module: "jobs", match: (path: string) => path.startsWith("/admin/jobs") },
+  { href: "/quotes", label: "Quotes", icon: Receipt, module: "quotes", match: (path: string) => path === "/quotes" || path.startsWith("/quotes/") },
+  { href: "/admin/tickets", label: "Tickets", icon: Ticket, module: "tickets", match: (path: string) => path.startsWith("/admin/tickets") },
   {
     href: "/admin/communications",
     label: "Comms",
     icon: MessageSquare,
+    module: "comms",
     match: (path: string) => path === "/admin/communications" || path.startsWith("/admin/communications/c/"),
   },
   {
     href: "/admin/communications/notices",
     label: "Notices",
     icon: Megaphone,
+    module: "notices",
     match: (path: string) => path.startsWith("/admin/communications/notices"),
   },
   {
     href: "/admin/communications/departments",
     label: "Departments",
     icon: Building2,
+    module: "departments",
     match: (path: string) => path.startsWith("/admin/communications/departments"),
   },
   {
     href: "/admin/reports",
     label: "Reports",
     icon: BarChart3,
-    adminOnly: true,
+    module: "reports",
     match: (path: string) => path.startsWith("/admin/reports"),
   },
   {
     href: "/admin/logs",
     label: "Logs",
     icon: ScrollText,
-    adminOnly: true,
+    module: "logs",
     match: (path: string) => path.startsWith("/admin/logs"),
   },
   {
     href: "/admin/cards",
     label: "Cards",
     icon: CreditCard,
-    adminOnly: true,
+    module: "cards",
     match: (path: string) => path.startsWith("/admin/cards"),
   },
   {
     href: "/admin/users",
     label: "People",
     icon: Users,
-    adminOnly: true,
+    module: "people",
     match: (path: string) => path.startsWith("/admin/users") || path.startsWith("/admin/configure"),
   },
   {
     href: "/admin/settings",
     label: "Settings",
     icon: Settings,
+    module: "settings",
     match: (path: string) => path.startsWith("/admin/settings"),
   },
-  { href: "/", label: "Field", icon: Smartphone, match: (path: string) => path === "/" },
+  { href: "/", label: "Field", icon: Smartphone, module: "field", match: (path: string) => path === "/" },
 ];
 
 export function AdminFrame({
@@ -106,51 +130,81 @@ export function AdminFrame({
   fill?: boolean;
 }) {
   const pathname = usePathname();
-  const [role, setRole] = useState<string | null>(null);
+  const router = useRouter();
+  const [session, setSession] = useState<SessionUser | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const visibleNav = nav.filter((item) => !("adminOnly" in item && item.adminOnly) || role === "ADMIN");
-  const bottomOrder = ["/admin", "/admin/tracking", "/admin/jobs", "/admin/communications", "/"];
-  const bottomNav = bottomOrder.flatMap((href) => visibleNav.filter((item) => item.href === href));
+  const visibleNav = nav.filter((item) => session?.modules.includes(item.module));
+  const bottomOrder = ["/admin", "/quotes", "/admin/jobs", "/admin/communications", "/admin/tickets", "/"];
+  const bottomNav = bottomOrder.flatMap((href) => visibleNav.filter((item) => item.href === href)).slice(0, 5);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function loadRole() {
+    async function loadSession() {
       const response = await fetch("/api/auth/me");
 
       if (!response.ok) {
+        if (!cancelled) {
+          setSession({
+            name: null,
+            username: "",
+            tier: "field",
+            modules: ["settings", "field"],
+            home: "/",
+            departmentLabel: "Staff",
+            view: null,
+            assignments: [],
+          });
+        }
         return;
       }
 
-      const data = (await response.json()) as { user?: { role?: string } };
+      const data = (await response.json()) as { user?: SessionUser };
 
-      if (!cancelled) {
-        setRole(data.user?.role ?? null);
+      if (!cancelled && data.user) {
+        setSession(data.user);
       }
     }
 
-    void loadRole();
+    void loadSession();
 
     return () => {
       cancelled = true;
     };
   }, []);
 
+  async function chooseDepartment(slug: string) {
+    const response = await fetch("/api/auth/view", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug }),
+    });
+    const data = (await response.json()) as { user?: SessionUser };
+    if (!response.ok || !data.user) {
+      return;
+    }
+    setSession(data.user);
+    router.push(data.user.home);
+  }
+
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
 
   return (
-    <div className="flex h-dvh min-h-0 w-full overflow-hidden bg-canvas text-foreground">
+    <div className="flex h-dvh min-h-0 w-full overflow-hidden bg-canvas text-foreground" data-site-shell="">
+      <SitePending pending={!session} />
       <aside className="relative hidden h-full w-[232px] shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground lg:flex">
-        <SidebarBrand />
+        <span className={cn("absolute inset-y-0 left-0 w-1", departmentTone(session?.departmentLabel || ""))} />
+        <SidebarBrand label={session?.departmentLabel} />
+        <DepartmentSwitch session={session} onChange={(slug) => void chooseDepartment(slug)} />
         <nav className="grid min-h-0 flex-1 content-start gap-1 overflow-y-auto px-3" aria-label="Admin">
           {visibleNav.map((item) => (
             <NavLink active={item.match(pathname)} href={item.href} icon={item.icon} key={item.href} label={item.label} />
           ))}
         </nav>
         <SidebarWaves />
-        <AccountChip />
+        <AccountChip name={session?.name || session?.username || "Staff"} role={session?.departmentLabel || "Staff"} />
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -165,9 +219,9 @@ export function AdminFrame({
             >
               <Menu className="size-5" />
             </button>
-            <SidebarBrand compact />
+            <SidebarBrand compact label={session?.departmentLabel} />
           </div>
-          <AccountChip compact />
+          <AccountChip compact name={session?.name || session?.username || "Staff"} role={session?.departmentLabel || "Staff"} />
         </div>
 
         <div className={cn("min-h-0 flex-1", fill ? "flex flex-col overflow-hidden" : "overflow-x-hidden overflow-y-auto")}>
@@ -215,7 +269,7 @@ export function AdminFrame({
             role="dialog"
           >
             <div className="flex items-center justify-between pr-2">
-              <SidebarBrand />
+              <SidebarBrand label={session?.departmentLabel} />
               <button
                 aria-label="Close menu"
                 className="grid size-10 place-items-center rounded-lg hover:bg-white/10"
@@ -237,7 +291,31 @@ export function AdminFrame({
   );
 }
 
-function SidebarBrand({ compact = false }: { compact?: boolean }) {
+function DepartmentSwitch({ session, onChange }: { session: SessionUser | null; onChange: (slug: string) => void }) {
+  if (!session || (session.tier !== "admin" && session.tier !== "office") || session.assignments.length === 0) {
+    return null;
+  }
+
+  return (
+    <label className="grid gap-1 px-4 pb-3 text-[11px] text-sidebar-foreground/70">
+      Viewing
+      <select
+        className="h-9 rounded-lg border border-white/15 bg-white/10 px-2 text-sm text-white"
+        onChange={(event) => onChange(event.target.value)}
+        value={session.view ?? ""}
+      >
+        <option value="">My access</option>
+        {session.assignments.map((department) => (
+          <option key={department.slug} value={department.slug}>
+            {department.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function SidebarBrand({ compact = false, label }: { compact?: boolean; label?: string }) {
   return (
     <Link className={cn("flex items-center gap-3 px-4 py-5", compact && "px-1 py-1")} href="/admin">
       <span className="relative size-9 shrink-0" aria-hidden>
@@ -246,7 +324,7 @@ function SidebarBrand({ compact = false }: { compact?: boolean }) {
       </span>
       <span>
         <span className="block text-sm font-semibold tracking-tight text-white">Covara</span>
-        <span className="block text-[11px] text-sidebar-foreground/70">Manager</span>
+        <span className="block text-[11px] text-sidebar-foreground/70">{label || "Manager"}</span>
       </span>
     </Link>
   );
@@ -315,50 +393,14 @@ function SidebarWaves() {
   );
 }
 
-function AccountChip({ compact = false }: { compact?: boolean }) {
+function AccountChip({ compact = false, name, role }: { compact?: boolean; name: string; role: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [account, setAccount] = useState({ name: "Admin", role: "Admin", rawRole: "" });
 
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      const meResponse = await fetch("/api/auth/me");
-
-      if (!meResponse.ok) {
-        return;
-      }
-
-      const me = (await meResponse.json()) as { user?: { userId: string; username: string; role: string } };
-      const usersResponse = await fetch("/api/users");
-      const users = usersResponse.ok
-        ? ((await usersResponse.json()) as {
-            users: { id: string; name: string | null; username: string | null; role: string }[];
-          })
-        : { users: [] };
-      const match = users.users.find((user) => user.id === me.user?.userId);
-
-      if (!cancelled && me.user) {
-        setAccount({
-          name: match?.name?.trim() || me.user.username,
-          role: roleLabel(match?.role || me.user.role),
-          rawRole: me.user.role,
-        });
-      }
-    }
-
-    void load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -389,13 +431,13 @@ function AccountChip({ compact = false }: { compact?: boolean }) {
         type="button"
       >
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 text-xs font-semibold text-white">
-          {initials(account.name)}
+          {initials(name)}
         </span>
         {compact ? null : (
           <>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium text-white">{account.name}</span>
-              <span className="block truncate text-[11px] text-sidebar-foreground/70">{account.role}</span>
+              <span className="block truncate text-sm font-medium text-white">{name}</span>
+              <span className="block truncate text-[11px] text-sidebar-foreground/70">{role}</span>
             </span>
             <ChevronDown className="size-4 text-sidebar-foreground/70" />
           </>

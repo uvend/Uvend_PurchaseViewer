@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCheck, Paperclip, Search, Send, SquarePen, X } from "lucide-react";
 import { AttachmentLink } from "@/components/communications/attachment-link";
 import { CommsFrame } from "@/components/communications/comms-frame";
+import { SitePending } from "@/components/site-loading";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -115,6 +116,7 @@ export function Inbox({ conversationId }: { conversationId?: string }) {
   const [me, setMe] = useState("");
   const [query, setQuery] = useState("");
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [listReady, setListReady] = useState(false);
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [draft, setDraft] = useState("");
@@ -137,10 +139,12 @@ export function Inbox({ conversationId }: { conversationId?: string }) {
   const loadList = useCallback(async () => {
     const response = await fetch(`/api/communications/conversations?q=${encodeURIComponent(query)}`);
     if (!response.ok) {
+      setListReady(true);
       return;
     }
     const data = (await response.json()) as { conversations: ConversationSummary[] };
     setConversations(data.conversations);
+    setListReady(true);
   }, [query]);
 
   const loadThread = useCallback(async (after?: string) => {
@@ -403,6 +407,7 @@ export function Inbox({ conversationId }: { conversationId?: string }) {
 
   return (
     <CommsFrame fill subtitle="Company messages" title="Messages">
+      <SitePending pending={!listReady} />
       <div className="flex min-h-0 flex-1 flex-col bg-chat-panel">
         {error ? <p className="shrink-0 bg-destructive/10 px-4 py-2 text-sm text-destructive">{error}</p> : null}
         <div className="flex min-h-0 flex-1">

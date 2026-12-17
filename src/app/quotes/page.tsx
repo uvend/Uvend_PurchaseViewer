@@ -1,7 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { FieldShell } from "@/components/field/field-shell";
+import { AdminFrame } from "@/app/admin/AdminFrame";
+import { SitePending } from "@/components/site-loading";
 import { Button } from "@/components/ui/button";
 import { controlClass, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,6 +46,7 @@ export default function QuotesPage() {
   const [saved, setSaved] = useState<SavedQuote[]>([]);
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,7 +54,12 @@ export default function QuotesPage() {
     async function loadQuotes() {
       const response = await fetch("/api/quotes");
 
-      if (!response.ok || cancelled) {
+      if (cancelled) {
+        return;
+      }
+
+      if (!response.ok) {
+        setReady(true);
         return;
       }
 
@@ -60,6 +67,7 @@ export default function QuotesPage() {
 
       if (!cancelled) {
         setSaved(data.quotes);
+        setReady(true);
       }
     }
 
@@ -149,7 +157,8 @@ export default function QuotesPage() {
   }
 
   return (
-    <FieldShell subtitle="Price the work before it is booked." title="Quotes">
+    <AdminFrame kicker="Download a saved quote as a PDF." title="Quotes">
+      <SitePending pending={!ready} />
       <div className="grid gap-3 rounded-xl border bg-card p-4 text-sm">
         <div>
           <p className="font-medium">{customerName.trim() || "New quote"}</p>
@@ -274,11 +283,14 @@ export default function QuotesPage() {
                 <p className="text-muted-foreground">{kindLabel(quote.kind)}</p>
                 <p className="text-muted-foreground">{quote.address}</p>
                 <p className="font-medium tabular-nums">Total {money(quoteTotal)}</p>
+                <Button asChild size="sm" variant="outline">
+                  <a href={`/api/quotes/${quote.id}/pdf`}>Download</a>
+                </Button>
               </article>
             );
           })}
         </div>
       ) : null}
-    </FieldShell>
+    </AdminFrame>
   );
 }

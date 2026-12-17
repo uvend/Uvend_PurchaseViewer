@@ -3,9 +3,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, House, LayoutDashboard, Receipt, Settings, ShoppingBag, Ticket, Wrench } from "lucide-react";
+import { ChevronLeft, House, LayoutDashboard, Settings, ShoppingBag, Ticket, Wrench } from "lucide-react";
 import { AdminLogoutButton } from "@/app/admin/AdminLogoutButton";
-import { isOfficeRole } from "@/lib/roles";
+import { SitePending } from "@/components/site-loading";
 import { cn } from "@/lib/utils";
 
 const fieldNav = [
@@ -21,12 +21,6 @@ const fieldNav = [
     label: "Jobs",
     icon: Wrench,
     match: (path: string) => path.startsWith("/installations"),
-  },
-  {
-    href: "/quotes",
-    label: "Quotes",
-    icon: Receipt,
-    match: (path: string) => path === "/quotes" || path.startsWith("/quotes/"),
   },
   {
     href: "/tickets",
@@ -71,8 +65,9 @@ export function FieldShell({
 }) {
   const pathname = usePathname();
   const home = pathname === "/";
-  const [isOffice, setIsOffice] = useState(false);
-  const nav = isOffice ? [...fieldNav, adminNav] : fieldNav;
+  const [officeHome, setOfficeHome] = useState("");
+  const [ready, setReady] = useState(false);
+  const nav = officeHome ? [...fieldNav, { ...adminNav, href: officeHome }] : fieldNav;
 
   useEffect(() => {
     let cancelled = false;
@@ -81,13 +76,19 @@ export function FieldShell({
       const response = await fetch("/api/auth/me");
 
       if (!response.ok) {
+        if (!cancelled) {
+          setReady(true);
+        }
         return;
       }
 
-      const data = (await response.json()) as { user?: { role?: string } };
+      const data = (await response.json()) as { user?: { modules?: string[]; home?: string } };
+      const modules = data.user?.modules ?? [];
+      const hasOffice = modules.some((module) => module !== "field" && module !== "settings");
 
       if (!cancelled) {
-        setIsOffice(isOfficeRole(data.user?.role));
+        setOfficeHome(hasOffice ? data.user?.home || "/admin" : "");
+        setReady(true);
       }
     }
 
@@ -99,7 +100,8 @@ export function FieldShell({
   }, []);
 
   return (
-    <div className="h-dvh min-h-0 w-full bg-canvas">
+    <div className="h-dvh min-h-0 w-full bg-canvas" data-site-shell="">
+      <SitePending pending={!ready} />
       <div
         className={cn(
           "mx-auto flex h-full min-h-0 w-full flex-col bg-canvas sm:border-x sm:border-border",

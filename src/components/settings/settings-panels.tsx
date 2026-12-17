@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FormEvent, useEffect, useState } from "react";
 import { panelClass } from "@/components/admin/panel";
+import { SitePending } from "@/components/site-loading";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Notice } from "@/components/ui/notice";
 import { roleLabel } from "@/lib/format";
 import {
   applyNotificationTone,
@@ -25,8 +29,14 @@ type Account = {
 export function SettingsPanels() {
   const router = useRouter();
   const [account, setAccount] = useState<Account | null>(null);
+  const [ready, setReady] = useState(false);
   const [theme, setTheme] = useState<ThemeId>("default");
   const [tone, setTone] = useState<NotificationToneId>("got-mail");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordMessage, setPasswordMessage] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
 
   useEffect(() => {
     setTheme(readTheme());
@@ -39,11 +49,14 @@ export function SettingsPanels() {
     async function load() {
       const response = await fetch("/api/auth/me");
       if (!response.ok) {
+        if (!cancelled) {
+          setReady(true);
+        }
         return;
       }
 
       const data = (await response.json()) as {
-        user?: { username: string; role: string; name?: string | null; email?: string | null };
+        user?: { username: string; role: string; name?: string | null; email?: string | null; departmentLabel?: string };
       };
 
       if (!cancelled && data.user) {
@@ -51,8 +64,9 @@ export function SettingsPanels() {
           name: data.user.name?.trim() || data.user.username,
           username: data.user.username,
           email: data.user.email?.trim() || "No email",
-          role: roleLabel(data.user.role),
+          role: data.user.departmentLabel || roleLabel(data.user.role),
         });
+        setReady(true);
       }
     }
 
@@ -69,6 +83,35 @@ export function SettingsPanels() {
     router.refresh();
   }
 
+  async function changePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (newPassword !== confirmPassword) {
+      setPasswordMessage("The new passwords do not match.");
+      return;
+    }
+    setSavingPassword(true);
+    setPasswordMessage("");
+    try {
+      const response = await fetch("/api/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        throw new Error(data.error || "Could not change the password.");
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordMessage("Password updated.");
+    } catch (error) {
+      setPasswordMessage(error instanceof Error ? error.message : "Could not change the password.");
+    } finally {
+      setSavingPassword(false);
+    }
+  }
+
   function chooseTheme(next: ThemeId) {
     applyTheme(next);
     setTheme(next);
@@ -82,6 +125,7 @@ export function SettingsPanels() {
 
   return (
     <>
+      <SitePending pending={!ready} />
       <section className={`${panelClass} grid gap-4 p-5`}>
         <div>
           <h2 className="text-sm font-semibold">Appearance</h2>
@@ -165,7 +209,7 @@ export function SettingsPanels() {
           {account ? (
             <dl className="grid gap-3">
               <Fact label="Name" value={account.name} />
-              <Fact label="Username" value={`@${account.username}`} />
+              <Fact label="Username" value={account.username} />
               <Fact label="Email" value={account.email} />
               <Fact label="Role" value={account.role} />
             </dl>
@@ -174,6 +218,27 @@ export function SettingsPanels() {
           )}
         </article>
         <article className={`${panelClass} grid h-fit gap-4 p-5 text-sm`}>
+          <h2 className="text-sm font-semibold">Password</h2>
+          <form className="grid gap-3" onSubmit={changePassword}>
+            <div className="grid gap-1">
+              <Label htmlFor="current-password">Current password</Label>
+              <Input id="current-password" onChange={(event) => setCurrentPassword(event.target.value)} required type="password" value={currentPassword} />
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="new-password">New password</Label>
+              <Input id="new-password" minLength={6} onChange={(event) => setNewPassword(event.target.value)} required type="password" value={newPassword} />
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="confirm-password">Confirm new password</Label>
+              <Input id="confirm-password" minLength={6} onChange={(event) => setConfirmPassword(event.target.value)} required type="password" value={confirmPassword} />
+            </div>
+            <div>
+              <Button disabled={savingPassword} type="submit">
+                {savingPassword ? "Saving..." : "Change password"}
+              </Button>
+            </div>
+          </form>
+          {passwordMessage ? <Notice>{passwordMessage}</Notice> : null}
           <h2 className="text-sm font-semibold">Session</h2>
           <p className="text-muted-foreground">Sign out on this browser.</p>
           <div>

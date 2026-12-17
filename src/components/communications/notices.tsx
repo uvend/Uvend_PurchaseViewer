@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CommsFrame } from "@/components/communications/comms-frame";
+import { SitePending } from "@/components/site-loading";
 import { cn } from "@/lib/utils";
 
 type Notice = {
@@ -24,6 +25,7 @@ export function NoticeBoard() {
   const [q, setQ] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [departmentId, setDepartmentId] = useState("");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -32,7 +34,10 @@ export function NoticeBoard() {
     if (departmentId) params.set("departmentId", departmentId);
     void fetch(`/api/communications/announcements?${params.toString()}`)
       .then((response) => (response.ok ? response.json() : { announcements: [] }))
-      .then((data: { announcements: Notice[] }) => setNotices(data.announcements));
+      .then((data: { announcements: Notice[] }) => {
+        setNotices(data.announcements);
+        setReady(true);
+      });
   }, [categoryId, departmentId, q]);
 
   useEffect(() => {
@@ -49,6 +54,7 @@ export function NoticeBoard() {
 
   return (
     <CommsFrame subtitle="Company notice board" title="Notices">
+      <SitePending pending={!ready} />
       <div className="flex flex-wrap items-center gap-2">
         <input className="min-w-40 flex-1 rounded-xl border border-border bg-card px-3 py-2 text-sm" onChange={(event) => setQ(event.target.value)} placeholder="Search notices" value={q} />
         <select className="rounded-xl border border-border bg-card px-3 py-2 text-sm" onChange={(event) => setCategoryId(event.target.value)} value={categoryId}>

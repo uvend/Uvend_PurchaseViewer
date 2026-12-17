@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Receipt, ShoppingBag, Wrench } from "lucide-react";
+import { ChevronRight, ShoppingBag, Wrench } from "lucide-react";
 import { FieldShell } from "@/components/field/field-shell";
+import { SitePending } from "@/components/site-loading";
 import { cn } from "@/lib/utils";
 
 const paths = [
@@ -23,29 +24,24 @@ const paths = [
     bar: "border-l-violet-500",
     iconClass: "bg-violet-50 text-violet-600",
   },
-  {
-    href: "/quotes",
-    title: "Make a quote",
-    detail: "Job type, lines, and a total",
-    icon: Receipt,
-    bar: "border-l-emerald-600",
-    iconClass: "bg-emerald-50 text-emerald-700",
-  },
 ];
 
 export default function AppHome() {
   const [name, setName] = useState("");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     async function loadSession() {
       const response = await fetch("/api/auth/me");
 
       if (!response.ok) {
+        setReady(true);
         return;
       }
 
       const data = (await response.json()) as { user: { username: string; name?: string | null } };
       setName(data.user.name?.trim() || data.user.username);
+      setReady(true);
     }
 
     void loadSession();
@@ -53,6 +49,7 @@ export default function AppHome() {
 
   return (
     <FieldShell title="Covara Manager">
+      <SitePending pending={!ready} />
       <div>
         <h2 className="text-2xl font-semibold tracking-tight text-slate-800">{name ? `Hi, ${name}` : "Hi"}</h2>
         <p className="mt-1 text-sm text-slate-500">What would you like to do?</p>

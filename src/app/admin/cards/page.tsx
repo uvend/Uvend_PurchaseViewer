@@ -6,6 +6,7 @@ import { panelClass } from "@/components/admin/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SitePending } from "@/components/site-loading";
 import { Notice } from "@/components/ui/notice";
 
 type CompanyCard = {
@@ -20,6 +21,7 @@ export default function CardsPage() {
   const [lastFour, setLastFour] = useState("");
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [ready, setReady] = useState(false);
 
   async function loadCards() {
     const response = await fetch("/api/cards");
@@ -27,10 +29,12 @@ export default function CardsPage() {
 
     if (!response.ok) {
       setMessage(data.error || "Could not load cards.");
+      setReady(true);
       return;
     }
 
     setCards(data.cards ?? []);
+    setReady(true);
   }
 
   useEffect(() => {
@@ -80,6 +84,7 @@ export default function CardsPage() {
 
   return (
     <AdminFrame kicker="Shared when a slip has no card number" title="Cards">
+      <SitePending pending={!ready} />
       {message ? <Notice>{message}</Notice> : null}
       <form className={`${panelClass} grid gap-4 p-5 md:grid-cols-[1fr_10rem_auto] md:items-end`} onSubmit={addCard}>
         <div className="grid gap-2">

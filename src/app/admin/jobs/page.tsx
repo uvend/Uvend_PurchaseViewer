@@ -9,6 +9,7 @@ import { JobStatusBadge } from "@/components/field/job-status-badge";
 import { Button } from "@/components/ui/button";
 import { controlClass, Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SitePending } from "@/components/site-loading";
 import { Notice } from "@/components/ui/notice";
 import { panelClass } from "@/components/admin/panel";
 import { formatDateTime } from "@/lib/format";
@@ -88,6 +89,7 @@ export default function AdminJobsPage() {
   const [form, setForm] = useState<JobForm>(emptyForm);
   const [message, setMessage] = useState("");
   const [creating, setCreating] = useState(false);
+  const [ready, setReady] = useState(false);
   const [slot, setSlot] = useState<{
     startsAt: string;
     endsAt: string;
@@ -120,6 +122,7 @@ export default function AdminJobsPage() {
         ...defaultTimeSlot(),
         assignedById: current.assignedById || meData.user?.userId || "",
       }));
+      setReady(true);
     }
 
     void load();
@@ -246,6 +249,7 @@ export default function AdminJobsPage() {
       kicker="Job cards for field staff"
       title="Jobs"
     >
+      <SitePending pending={!ready} />
       <div className="flex flex-wrap gap-2">
         {(["ALL", "TODO", "ACTIVE", "COMPLETE"] as const).map((status) => (
           <Button

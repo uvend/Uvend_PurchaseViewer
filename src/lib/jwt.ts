@@ -71,10 +71,8 @@ async function sign(value: string) {
   return encodeBase64Url(new Uint8Array(signature));
 }
 
-export async function createJwt(payload: Omit<JwtPayload, "exp">) {
-  const header = encodeBase64Url(
-    new TextEncoder().encode(JSON.stringify({ alg: "HS256", typ: "JWT" })),
-  );
+export async function createSignedPayload(payload: Record<string, unknown>) {
+  const header = encodeBase64Url(new TextEncoder().encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
   const body = encodeBase64Url(
     new TextEncoder().encode(
       JSON.stringify({
@@ -84,8 +82,41 @@ export async function createJwt(payload: Omit<JwtPayload, "exp">) {
     ),
   );
   const signature = await sign(`${header}.${body}`);
-
   return `${header}.${body}.${signature}`;
+}
+
+export async function readSignedPayload<T>(token?: string | null): Promise<T | null> {
+  if (!token) {
+    return null;
+  }
+
+  const [header, body, signature] = token.split(".");
+
+  if (!header || !body || !signature) {
+    return null;
+  }
+
+  const expectedSignature = await sign(`${header}.${body}`);
+
+  if (!timingSafeEqual(signature, expectedSignature)) {
+    return null;
+  }
+
+  try {
+    const payload = JSON.parse(decodeBase64Url(body)) as T & { exp?: number };
+
+    if (!payload.exp || payload.exp < Math.floor(Date.now() / 1000)) {
+      return null;
+    }
+
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+export async function createJwt(payload: Omit<JwtPayload, "exp">) {
+  return createSignedPayload(payload);
 }
 
 export async function verifyJwt(token?: string | null): Promise<JwtPayload | null> {

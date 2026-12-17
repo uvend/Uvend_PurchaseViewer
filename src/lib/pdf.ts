@@ -113,6 +113,57 @@ export async function renderInvoiceStatement(statement: InvoiceStatement) {
   return sheet.bytes();
 }
 
+export type QuoteDocument = {
+  number: string;
+  createdAt: Date;
+  customerName: string;
+  customerPhone: string | null;
+  address: string;
+  kind: string;
+  items: { description: string; quantity: number; unitPrice: number }[];
+};
+
+export async function renderQuote(quote: QuoteDocument) {
+  const sheet = await Sheet.create();
+  sheet.letterhead("QUOTE");
+
+  const total = quote.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+  const lines = [quote.customerName, quote.address, quote.customerPhone ? `Mobile: ${quote.customerPhone}` : null].filter(
+    (line): line is string => Boolean(line),
+  );
+
+  sheet.parties("Prepared For", lines, [
+    ["Quote No :", quote.number],
+    ["Quote Date :", formatDate(quote.createdAt, false)],
+    ["Job Type :", quote.kind],
+  ]);
+
+  const rows =
+    quote.items.length > 0
+      ? quote.items.map((item, index) => [
+          String(index + 1),
+          item.description,
+          String(item.quantity),
+          money(item.unitPrice),
+          money(item.quantity * item.unitPrice),
+        ])
+      : [["", "No lines", "", "", money(0)]];
+
+  sheet.grid(["Sl.", "Description", "Qty", "Rate", "Amount"], rows, [36, 268, 48, 86, 86], [false, false, true, true, true]);
+  sheet.totals(
+    [
+      ["Subtotal", money(total)],
+      ["Total", money(total)],
+    ],
+    "Quote",
+    ["Prices are as issued on this quote."],
+  );
+  sheet.signOff();
+  sheet.tagline("Making Utilities Smarter");
+
+  return sheet.bytes();
+}
+
 export async function renderJobCard(card: JobCardDocument) {
   const sheet = await Sheet.create();
   sheet.letterhead("JOB CARD");

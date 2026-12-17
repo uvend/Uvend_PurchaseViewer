@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireAdmin, requireUser } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
+import { requireModule } from "@/lib/session-access";
 import { databaseErrorResponse, withDbRetry } from "@/lib/db";
 import { prisma } from "@/lib/prisma";
 
@@ -41,10 +42,10 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const admin = await requireAdmin();
+  const admin = await requireModule("cards");
 
   if (!admin) {
-    return NextResponse.json({ error: "Admin access required" }, { status: 401 });
+    return NextResponse.json({ error: "Card access required" }, { status: 401 });
   }
 
   const card = readCard((await request.json()) as { name?: string; lastFour?: string });

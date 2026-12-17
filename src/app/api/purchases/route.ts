@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { isOfficeRole } from "@/lib/roles";
+import { seesCompanyPurchases } from "@/lib/access";
+import { getAccess } from "@/lib/session-access";
 import { prisma } from "@/lib/prisma";
 
 type ImagePayload = {
@@ -210,8 +211,10 @@ export async function GET() {
     return NextResponse.json({ error: "Login required" }, { status: 401 });
   }
 
+  const access = await getAccess();
+  const seeAll = seesCompanyPurchases(access.tier, access.modules);
   const purchases = await prisma.purchase.findMany({
-    where: isOfficeRole(user.role) ? undefined : { userId: user.userId },
+    where: seeAll ? undefined : { userId: user.userId },
     orderBy: {
       purchasedAt: "desc",
     },

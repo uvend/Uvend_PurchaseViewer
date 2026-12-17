@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { AdminFrame } from "../AdminFrame";
 import { panelClass } from "@/components/admin/panel";
+import { SitePending } from "@/components/site-loading";
 import { Notice } from "@/components/ui/notice";
 import { formatDateTime, roleLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -93,6 +94,7 @@ export default function LogsPage() {
 
   return (
     <AdminFrame kicker="Sign-ins and IT tickets" title="Logs">
+      <SitePending pending={loading} />
       {error ? <Notice>{error}</Notice> : null}
       <section className={panelClass}>
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">

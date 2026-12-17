@@ -6,6 +6,7 @@ import { AdminFrame } from "../AdminFrame";
 import { Panel, panelClass } from "@/components/admin/panel";
 import { usePurchases } from "@/components/admin/use-purchases";
 import { Button } from "@/components/ui/button";
+import { SitePending } from "@/components/site-loading";
 import { Notice } from "@/components/ui/notice";
 import { formatDateTime, formatRand, purchaseMoneyLabel, purchaseValue, purchaserName, shortRef } from "@/lib/format";
 
@@ -73,6 +74,7 @@ export default function ReportsPage() {
       kicker="Purchases, open jobs, and invoices"
       title="Reports"
     >
+      <SitePending pending={loading} />
       {error ? <Notice>{error}</Notice> : null}
       {extrasError ? <Notice>{extrasError}</Notice> : null}
 

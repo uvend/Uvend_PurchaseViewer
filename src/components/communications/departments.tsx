@@ -3,10 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CommsFrame } from "@/components/communications/comms-frame";
+import { SitePending } from "@/components/site-loading";
+import { choosableModules, loginLocalPart, moduleLabel } from "@/lib/access";
 
 type Department = {
   id: string;
   name: string;
+  slug: string | null;
+  modules: string[];
   description: string | null;
   memberCount: number;
   myRole: "MEMBER" | "MANAGER" | null;
@@ -26,6 +30,11 @@ export function Departments() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [selected, setSelected] = useState<string>("");
   const [name, setName] = useState("");
+  const [modules, setModules] = useState<string[]>(["quotes", "jobs", "notices", "comms", "tickets"]);
+  const [loginName, setLoginName] = useState("");
+  const [loginLocal, setLoginLocal] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [ready, setReady] = useState(false);
   const [channelName, setChannelName] = useState("");
   const [peopleQuery, setPeopleQuery] = useState("");
   const [people, setPeople] = useState<Person[]>([]);
@@ -36,10 +45,12 @@ export function Departments() {
   async function load() {
     const response = await fetch("/api/communications/departments");
     if (!response.ok) {
+      setReady(true);
       return;
     }
     const data = (await response.json()) as { departments: Department[] };
     setDepartments(data.departments);
+    setReady(true);
   }
 
   useEffect(() => {
@@ -84,7 +95,7 @@ export function Departments() {
     const response = await fetch("/api/communications/departments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name, modules }),
     });
     const data = (await response.json()) as { error?: string };
     if (!response.ok) {
@@ -131,20 +142,66 @@ export function Departments() {
     }
   }
 
+  const loginPreview = current?.slug && loginLocalPart(loginLocal) ? `${loginLocalPart(loginLocal)}@${current.slug}` : current?.slug ? `name@${current.slug}` : "";
+
+  async function createLogin() {
+    if (!selected) {
+      return;
+    }
+    setError("");
+    const response = await fetch(`/api/communications/departments/${selected}/logins`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: loginName, username: loginLocal, password: loginPassword }),
+    });
+    const data = (await response.json()) as { error?: string; user?: { username: string } };
+    if (!response.ok) {
+      setError(data.error || "Could not create the login.");
+      return;
+    }
+    setLoginName("");
+    setLoginLocal("");
+    setLoginPassword("");
+    setError(data.user?.username ? `Login created: ${data.user.username}` : "Login created.");
+    const detail = await fetch(`/api/communications/departments/${selected}`);
+    const detailData = (await detail.json()) as { department?: { memberships?: Membership[] } };
+    setMembers(detailData.department?.memberships ?? []);
+    await load();
+  }
+
   return (
-    <CommsFrame subtitle="Membership and channels" title="Departments">
+    <CommsFrame subtitle="Logins use name@department, such as steve@accounts" title="Departments">
+      <SitePending pending={!ready} />
       {role === "ADMIN" ? (
         <form
-          className="flex gap-2"
+          className="grid gap-3 rounded-2xl border border-border bg-card p-4"
           onSubmit={(event) => {
             event.preventDefault();
             void createDepartment();
           }}
         >
-          <input className="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 text-sm" onChange={(event) => setName(event.target.value)} placeholder="New department" value={name} />
-          <button className="rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground" type="submit">
-            Create
-          </button>
+          <div className="flex gap-2">
+            <input className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm" onChange={(event) => setName(event.target.value)} placeholder="New department" value={name} />
+            <button className="rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground" type="submit">
+              Create
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-3 text-sm">
+            {choosableModules.map((module) => (
+              <label className="flex items-center gap-2" key={module}>
+                <input
+                  checked={modules.includes(module)}
+                  onChange={(event) =>
+                    setModules((current) =>
+                      event.target.checked ? [...current, module] : current.filter((item) => item !== module),
+                    )
+                  }
+                  type="checkbox"
+                />
+                {moduleLabel[module]}
+              </label>
+            ))}
+          </div>
         </form>
       ) : null}
       <div className="grid gap-3 lg:grid-cols-[240px_minmax(0,1fr)]">
@@ -175,7 +232,8 @@ export function Departments() {
               {members.map((member) => (
                 <div className="flex items-center justify-between text-sm" key={member.userId}>
                   <span>
-                    {member.user.name || member.user.username} · {member.role === "MANAGER" ? "Manager" : "Member"}
+                    {member.user.name || member.user.username}
+                    {member.user.username ? ` · ${member.user.username}` : ""} · {member.role === "MANAGER" ? "Manager" : "Member"}
                   </span>
                   {canManage ? (
                     <button className="text-xs text-primary" onClick={() => void removeMember(member.userId)} type="button">
@@ -185,6 +243,23 @@ export function Departments() {
                 </div>
               ))}
             </div>
+            {role === "ADMIN" && current.slug ? (
+              <form
+                className="mt-4 grid gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void createLogin();
+                }}
+              >
+                <p className="text-sm font-medium">New login {loginPreview}</p>
+                <input className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm" onChange={(event) => setLoginName(event.target.value)} placeholder="Full name" value={loginName} />
+                <input className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm" onChange={(event) => setLoginLocal(event.target.value)} placeholder="Name before @, such as steve" value={loginLocal} />
+                <input className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm" onChange={(event) => setLoginPassword(event.target.value)} placeholder="Password" type="password" value={loginPassword} />
+                <button className="rounded-xl bg-primary px-3 py-2 text-sm text-primary-foreground" type="submit">
+                  Add {loginPreview || "login"}
+                </button>
+              </form>
+            ) : null}
             {canManage ? (
               <div className="mt-4 space-y-2">
                 <input className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm" onChange={(event) => setPeopleQuery(event.target.value)} placeholder="Find an employee" value={peopleQuery} />

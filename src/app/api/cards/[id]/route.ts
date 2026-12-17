@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/auth";
+import { requireModule } from "@/lib/session-access";
 import { databaseErrorResponse, withDbRetry } from "@/lib/db";
 import { prisma } from "@/lib/prisma";
 
@@ -7,10 +7,10 @@ export async function DELETE(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const admin = await requireAdmin();
+  const admin = await requireModule("cards");
 
   if (!admin) {
-    return NextResponse.json({ error: "Admin access required" }, { status: 401 });
+    return NextResponse.json({ error: "Card access required" }, { status: 401 });
   }
 
   const { id } = await context.params;
